@@ -51,6 +51,9 @@ const Footer = () => {
             <a href="https://www.instagram.com/chandank_2004/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="footer-social"><FaInstagram size={15} /></a>
             <a href="https://x.com/chandanx305?t=4kzWbOPzG6HPT8cfJIsUIg&s=09" target="_blank" rel="noopener noreferrer" aria-label="X" className="footer-social"><FaXTwitter size={15} /></a>
           </div>
+          <p className="mt-3 text-[11px] text-[#c8c3e4]">
+            <a href="/legal/privacy" className="transition hover:text-white">Privacy Policy</a>
+          </p>
           <p className="mt-2 text-xs text-[#c8c3e4]">&copy; {year} All rights reserved.</p>
         </div>
 
