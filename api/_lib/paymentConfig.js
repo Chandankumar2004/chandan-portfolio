@@ -28,11 +28,12 @@ export const resolvePaymentConfig = (env = process.env) => {
   let paymentMode;
   if (env.LAB_PAYMENT_MODE !== undefined && env.LAB_PAYMENT_MODE !== "") {
     paymentMode = String(env.LAB_PAYMENT_MODE).trim().toLowerCase();
+  } else if (isProd && paymentsEnabled) {
+    throw new PaymentError("LAB_PAYMENT_MODE is required in production.", "CONFIG");
   } else {
+    // Production with payments intentionally disabled defaults to cashfree so
+    // the disabled early return below applies without demanding credentials.
     paymentMode = isProd ? "cashfree" : "mock";
-    if (isProd) {
-      throw new PaymentError("LAB_PAYMENT_MODE is required in production.", "CONFIG");
-    }
   }
 
   if (!PAYMENT_MODES.includes(paymentMode)) {
@@ -44,8 +45,18 @@ export const resolvePaymentConfig = (env = process.env) => {
   if (paymentMode === "mock" && paymentsEnabled) {
     throw new PaymentError("Mock payments are disabled when LAB_PAYMENTS_ENABLED=true.", "CONFIG");
   }
-  if (!paymentsEnabled && isProd) {
-    throw new PaymentError("Payments must be enabled in production (LAB_PAYMENTS_ENABLED=true).", "CONFIG");
+
+  // Production with payments intentionally disabled — fail closed for new
+  // purchases but do not crash serverless functions. Cashfree credentials
+  // must not be required or validated in this mode. Mock is excluded because
+  // it is a non-production test mode and must remain usable when disabled.
+  if (!paymentsEnabled && isProd && paymentMode !== "mock") {
+    return {
+      isProduction: true,
+      paymentsEnabled: false,
+      paymentMode: "cashfree",
+      cashfreeEnv: "sandbox",
+    };
   }
 
   const cashfreeEnvRaw = env.CASHFREE_ENV;

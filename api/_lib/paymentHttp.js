@@ -58,23 +58,48 @@ export const readRawBody = (req, { limitBytes = 65536 } = {}) =>
   });
 
 export const sendJson = (res, status, payload) => {
-  const body = JSON.stringify(payload);
+  let body;
+  try {
+    body = JSON.stringify(payload);
+  } catch {
+    body = JSON.stringify({ error: { code: "INTERNAL", message: "Something went wrong." } });
+    status = 500;
+  }
   res.statusCode = status;
   if (typeof res.setHeader === "function") {
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.setHeader("Cache-Control", "no-store");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "no-referrer");
+    try {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Referrer-Policy", "no-referrer");
+    } catch {
+      // Headers may already be sent; continue to end the response.
+    }
   }
-  res.end(body);
+  try {
+    res.end(body);
+  } catch {
+    // Response may already be closed; nothing more to do.
+  }
 };
 
 export const sendError = (res, error) => {
-  if (error instanceof PaymentError) {
-    sendJson(res, error.status, error.toSafeResponse());
-    return;
+  try {
+    if (error instanceof PaymentError) {
+      sendJson(res, error.status, error.toSafeResponse());
+      return;
+    }
+    sendJson(res, 500, { error: { code: "INTERNAL", message: "Something went wrong." } });
+  } catch {
+    // Last-resort fallback: try to end the response with a minimal body.
+    if (typeof res.end === "function") {
+      try {
+        res.end('{"error":{"code":"INTERNAL","message":"Something went wrong."}}');
+      } catch {
+        // Nothing more we can do.
+      }
+    }
   }
-  sendJson(res, 500, { error: { code: "INTERNAL", message: "Something went wrong." } });
 };
 
 export const assertMethod = (req, method) => {

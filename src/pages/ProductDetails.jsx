@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -123,9 +123,9 @@ const GhostButton = ({ children, onClick, disabled, icon, className = "", fullWi
   </button>
 );
 
-const Card = ({ children, className = "", padding = "p-6" }) => (
-  <div className={`neo-surface rounded-3xl border border-white/10 ${padding} ${className}`}>{children}</div>
-);
+const Card = forwardRef(({ children, className = "", padding = "p-6" }, ref) => (
+  <div ref={ref} className={`neo-surface rounded-3xl border border-white/10 ${padding} ${className}`}>{children}</div>
+));
 
 const Badge = ({ children, color = "violet", className = "" }) => {
   const colors = {
@@ -335,7 +335,7 @@ const ProductDetails = () => {
         },
       });
       if (!response.ok || !data?.orderId) {
-        throw new Error(errorMessage(data, "Checkout could not be started. Please try again."));
+        throw new Error(errorMessage(data, "Checkout is not currently available."));
       }
       if (data.accessToken) saveLocalOrderAccess(data.orderId, data.accessToken);
       if (data.purchaseProof) savePurchaseProof(data.orderId, data.purchaseProof);

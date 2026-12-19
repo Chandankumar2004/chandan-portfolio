@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { buildCashfreeOrderPayload, createCashfreePaymentAdapter, normalizeCashfreeOrder } from "../api/_lib/cashfreePaymentAdapter.js";
 import { createCreativeLabProductResolver } from "../api/_lib/creativeLabPayments.js";
 import { createMockPaymentAdapter } from "../api/_lib/mockPaymentAdapter.js";
-import { getCashfreeConfig, resolvePaymentMode } from "../api/_lib/paymentConfig.js";
+import { getCashfreeConfig, resolvePaymentConfig, resolvePaymentMode } from "../api/_lib/paymentConfig.js";
 import { PaymentError } from "../api/_lib/paymentErrors.js";
 import { generateOrderId, normalizePaymentStatus } from "../api/_lib/paymentOrders.js";
 import { createPaymentService, createPaymentServiceForWebsite } from "../api/_lib/paymentService.js";
@@ -495,6 +495,100 @@ test("simulate endpoint is disabled outside mock mode", async () => {
     );
     assert.equal(res.statusCode, 403);
     assert.equal(res.json().error.code, "MOCK_DISABLED");
+  } finally {
+    process.env.LAB_PAYMENT_MODE = previousMode;
+    process.env.LAB_PAYMENTS_ENABLED = previousEnabled;
+  }
+});
+
+test("resolvePaymentConfig: missing LAB_PAYMENTS_ENABLED fails closed", () => {
+  assert.throws(() => resolvePaymentConfig({ NODE_ENV: "production" }), (e) => e.code === "CONFIG");
+});
+
+test("resolvePaymentConfig: invalid LAB_PAYMENTS_ENABLED flag fails closed", () => {
+  assert.throws(() => resolvePaymentConfig({ LAB_PAYMENTS_ENABLED: "maybe", NODE_ENV: "production" }), (e) => e.code === "CONFIG");
+});
+
+test("resolvePaymentConfig: disabled payments in production returns disabled config without Cashfree credentials", () => {
+  const config = resolvePaymentConfig({ LAB_PAYMENTS_ENABLED: "false", NODE_ENV: "production" });
+  assert.equal(config.paymentsEnabled, false);
+  assert.equal(config.isProduction, true);
+  assert.equal(config.paymentMode, "cashfree");
+  assert.equal(config.cashfreeEnv, "sandbox");
+});
+
+test("resolvePaymentConfig: disabled payments does not require Cashfree credentials", () => {
+  // Should NOT throw even with no Cashfree credentials configured
+  const config = resolvePaymentConfig({ LAB_PAYMENTS_ENABLED: "false", NODE_ENV: "production" });
+  assert.equal(config.paymentsEnabled, false);
+});
+
+test("resolvePaymentConfig: enabled payments in production requires Cashfree credentials", () => {
+  assert.throws(() => resolvePaymentConfig({ LAB_PAYMENTS_ENABLED: "true", NODE_ENV: "production" }), (e) => e.code === "CONFIG");
+  assert.throws(() => resolvePaymentConfig({ LAB_PAYMENTS_ENABLED: "true", NODE_ENV: "production", CASHFREE_ENV: "sandbox" }), (e) => e.code === "CONFIG");
+});
+
+test("resolvePaymentConfig: enabled payments with valid config succeeds", () => {
+  const config = resolvePaymentConfig({
+    LAB_PAYMENTS_ENABLED: "true",
+    LAB_PAYMENT_MODE: "cashfree",
+    NODE_ENV: "production",
+    CASHFREE_ENV: "sandbox",
+    CASHFREE_CLIENT_ID: "test_id",
+    CASHFREE_CLIENT_SECRET: "test_secret",
+  });
+  assert.equal(config.paymentsEnabled, true);
+  assert.equal(config.paymentMode, "cashfree");
+});
+
+test("checkout handler: disabled payments returns HTTP 503 PAYMENTS_DISABLED", async () => {
+  const previousMode = process.env.LAB_PAYMENT_MODE;
+  const previousEnabled = process.env.LAB_PAYMENTS_ENABLED;
+  process.env.LAB_PAYMENT_MODE = "cashfree";
+  process.env.LAB_PAYMENTS_ENABLED = "false";
+  delete process.env.NODE_ENV;
+  delete process.env.VERCEL_ENV;
+  try {
+    // Re-import the handler module to pick up new env vars
+    const { default: disabledCheckoutHandler } = await import("../api/lab/checkout.js");
+    const res = await invoke(disabledCheckoutHandler, mockReq({
+      productId: "eternal-rose",
+      customerName: "Test User",
+      customerEmail: "test@example.com",
+      idempotencyKey: "handler-disabled01",
+      purchaseOption: "download_source",
+    }));
+    assert.equal(res.statusCode, 503);
+    const data = res.json();
+    assert.equal(data.error.code, "PAYMENTS_DISABLED");
+    assert.equal(data.error.message, "Checkout is not currently available.");
+  } finally {
+    process.env.LAB_PAYMENT_MODE = previousMode;
+    process.env.LAB_PAYMENTS_ENABLED = previousEnabled;
+  }
+});
+
+test("checkout handler: disabled payments does not initialize Cashfree or create orders", async () => {
+  const previousMode = process.env.LAB_PAYMENT_MODE;
+  const previousEnabled = process.env.LAB_PAYMENTS_ENABLED;
+  process.env.LAB_PAYMENT_MODE = "cashfree";
+  process.env.LAB_PAYMENTS_ENABLED = "false";
+  delete process.env.NODE_ENV;
+  delete process.env.VERCEL_ENV;
+  try {
+    const { default: disabledCheckoutHandler } = await import("../api/lab/checkout.js");
+    const res = await invoke(disabledCheckoutHandler, mockReq({
+      productId: "eternal-rose",
+      customerName: "Test User",
+      customerEmail: "test@example.com",
+      idempotencyKey: "handler-disabled02",
+      purchaseOption: "share_gift",
+    }));
+    assert.equal(res.statusCode, 503);
+    const data = res.json();
+    assert.equal(data.error.code, "PAYMENTS_DISABLED");
+    // No orderId should be present
+    assert.equal(data.orderId, undefined);
   } finally {
     process.env.LAB_PAYMENT_MODE = previousMode;
     process.env.LAB_PAYMENTS_ENABLED = previousEnabled;

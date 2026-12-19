@@ -12,6 +12,22 @@ export default async function handler(req, res) {
     assertTrustedOriginHeader(req.headers?.origin, getTrustedOrigins(process.env, website));
     const body = await readJsonBody(req);
     const input = validateCheckoutBody(body);
+
+    // Payments intentionally disabled in production — or any non-mock provider
+    // with payments off — return a controlled response before initializing any
+    // payment service or Cashfree client. Mock mode remains available for
+    // local testing even when LAB_PAYMENTS_ENABLED=false.
+    const paymentConfig = resolvePaymentConfig(process.env);
+    if (!paymentConfig.paymentsEnabled && paymentConfig.paymentMode !== "mock") {
+      sendJson(res, 503, {
+        error: {
+          code: "PAYMENTS_DISABLED",
+          message: "Checkout is not currently available.",
+        },
+      });
+      return;
+    }
+
     const service = createCreativeLabPaymentService(process.env);
     const order = await service.createOrder({
       productId: input.productId,
@@ -23,7 +39,6 @@ export default async function handler(req, res) {
       legalConsent: input.legalConsent,
     });
     const summary = getProductSummary(order.productId);
-    const paymentConfig = resolvePaymentConfig(process.env);
     sendJson(res, order.duplicate ? 200 : 201, {
       orderId: order.orderId,
       websiteId: order.websiteId,
