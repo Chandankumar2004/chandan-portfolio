@@ -9,9 +9,11 @@ import { PaymentError } from "./paymentErrors.js";
 import { resolvePaymentConfig, resolvePaymentMode } from "./paymentConfig.js";
 import { createStorageAdapter } from "./storage.js";
 import { getWebsiteConfig } from "./paymentWebsites.js";
+import { validatePrivateMap } from "./githubStorage.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
 function findRepoRoot(startDir) {
   let current = startDir;
   for (let i = 0; i < 10; i++) {
@@ -28,14 +30,36 @@ function findRepoRoot(startDir) {
   throw new Error("Could not find repo root from " + startDir);
 }
 const repoRoot = findRepoRoot(__dirname);
-let privateMap = {};
-try {
-  privateMap = JSON.parse(readFileSync(join(__dirname, "./private-product-map.json"), "utf8"));
-} catch {
-  // private-product-map.json is gitignored and must be created on the production server.
-  // Fail closed: no downloadable products available until mapping is configured.
-  privateMap = {};
-}
+
+const readPrivateMapFromEnv = (env = process.env) => {
+  const raw = String(env.LAB_PRIVATE_PRODUCT_MAP || "").trim();
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const result = validatePrivateMap(parsed);
+      if (result.valid) {
+        return parsed;
+      }
+    } catch {
+      // Invalid JSON in env var; fall through to file fallback
+    }
+  }
+  // Local development fallback: read gitignored private-product-map.json if present.
+  // Production must set LAB_PRIVATE_PRODUCT_MAP (file is not deployed).
+  try {
+    const filePath = join(__dirname, "./private-product-map.json");
+    const parsed = JSON.parse(readFileSync(filePath, "utf8"));
+    const result = validatePrivateMap(parsed);
+    if (result.valid) {
+      return parsed;
+    }
+  } catch {
+    // File absent or invalid — fail closed with empty map.
+  }
+  return {};
+};
+
+const privateMap = readPrivateMapFromEnv();
 const catalogue = JSON.parse(readFileSync(join(repoRoot, "src/lab/data/products.json"), "utf8"));
 
 export const createCreativeLabFreeProductResolver = (env = process.env) => {
@@ -48,7 +72,6 @@ export const createCreativeLabFreeProductResolver = (env = process.env) => {
     if (!product || product.status !== "published") {
       throw new PaymentError("This product is not available for free download.", "PRODUCT_NOT_AVAILABLE");
     }
-    // Allow free download if product is free (pricePaise === 0) OR if payments are disabled and product is a local test product
     const isFreeProduct = product.pricePaise === 0;
     const isLocalTestProduct = localTestIds.has(product.id);
     if (!isFreeProduct && !(paymentsEnabled === false && mode === "mock" && isLocalTestProduct)) {
@@ -61,15 +84,28 @@ export const createCreativeLabFreeProductResolver = (env = process.env) => {
   };
 };
 
-export const createCreativeLabDownloadService = (env = process.env, deps = {}) =>
-  createDownloadService({
+const resolveStorageAdapter = (env = process.env) => {
+  try {
+    return createStorageAdapter(env);
+  } catch (error) {
+    if (error.name === "StorageError") {
+      throw new PaymentError("Server storage is not configured.", "CONFIG");
+    }
+    throw error;
+  }
+};
+
+export const createCreativeLabDownloadService = (env = process.env, deps = {}) => {
+  const resolvedPrivateMap = deps.privateMap !== undefined ? deps.privateMap : readPrivateMapFromEnv(env);
+  return createDownloadService({
     website: getWebsiteConfig("creative-lab"),
     verificationService: deps.verificationService || createCreativeLabVerificationService(env, deps),
-    storageAdapter: deps.storageAdapter || createStorageAdapter(env),
-    privateMap: deps.privateMap || privateMap,
+    storageAdapter: deps.storageAdapter || resolveStorageAdapter(env),
+    privateMap: resolvedPrivateMap,
     secret: deps.secret || getDownloadTokenSecret(env),
     resolveFreeProduct: createCreativeLabFreeProductResolver(env),
     now: deps.now,
   });
+};
 
 export { privateMap as creativeLabPrivateMap };

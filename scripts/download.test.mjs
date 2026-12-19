@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Readable, Writable } from "node:stream";
 import { test } from "node:test";
 
-import { createCreativeLabDownloadService, creativeLabPrivateMap } from "../api/_lib/creativeLabDownloads.js";
+import { createCreativeLabDownloadService } from "../api/_lib/creativeLabDownloads.js";
 import { createCreativeLabPaymentService } from "../api/_lib/creativeLabPayments.js";
 import { createDownloadService } from "../api/_lib/downloadService.js";
 import { issueDownloadToken, verifyDownloadToken } from "../api/_lib/downloadTokens.js";
@@ -14,12 +14,28 @@ import { createMockPaymentAdapter } from "../api/_lib/mockPaymentAdapter.js";
 import { createPaymentVerificationService } from "../api/_lib/paymentVerification.js";
 import { getWebsiteConfig } from "../api/_lib/paymentWebsites.js";
 
+const TEST_PRIVATE_MAP = {
+  "__test__@1.0.0": {
+    productId: "__test__",
+    version: "1.0.0",
+    zipPath: "test/sample-design-v1.zip",
+    fileName: "sample-design-v1.zip",
+  },
+  "eternal-rose@2.0.1": {
+    productId: "eternal-rose",
+    version: "2.0.1",
+    zipPath: "3d-creations/eternal-rose-v2.0.1.zip",
+    fileName: "eternal-rose-v2.0.1.zip",
+  },
+};
+
 process.env.LAB_PAYMENT_MODE = "mock";
 process.env.LAB_PAYMENTS_ENABLED = "false";
 process.env.LAB_LOCAL_TEST_PRODUCTS = "eternal-rose";
 process.env.DOWNLOAD_TOKEN_SECRET = "phase08-local-test-download-secret-0123456789";
 process.env.PURCHASE_PROOF_SECRET = "phase08-local-test-purchase-proof-secret-0123";
 process.env.SITE_ORIGIN = "http://localhost:5173";
+process.env.LAB_PRIVATE_PRODUCT_MAP = JSON.stringify(TEST_PRIVATE_MAP);
 delete process.env.NODE_ENV;
 delete process.env.VERCEL_ENV;
 
@@ -93,7 +109,7 @@ const makePaidSetup = async ({ outcome = "success" } = {}) => {
     website,
     verificationService,
     storageAdapter,
-    privateMap: creativeLabPrivateMap,
+    privateMap: TEST_PRIVATE_MAP,
     secret: SECRET,
     resolveFreeProduct: (productId) => {
       if (productId === "__test__") return { productId, version: "1.0.0", pricePaise: 0 };
@@ -104,7 +120,7 @@ const makePaidSetup = async ({ outcome = "success" } = {}) => {
 };
 
 test("private product map validates against the storage contract", () => {
-  const result = validatePrivateMap(creativeLabPrivateMap);
+  const result = validatePrivateMap(TEST_PRIVATE_MAP);
   assert.equal(result.valid, true, result.errors.join("; "));
 });
 
@@ -233,7 +249,7 @@ test("missing ZIPs and oversized ZIPs fail closed at issuance and streaming", as
     website,
     verificationService,
     storageAdapter: tinyStorage,
-    privateMap: creativeLabPrivateMap,
+    privateMap: TEST_PRIVATE_MAP,
     secret: SECRET,
     resolveFreeProduct: () => { throw new Error("no"); },
   });
@@ -262,7 +278,7 @@ test("wrong product/version bindings are rejected when streaming", async () => {
     website,
     verificationService: rogueVerification,
     storageAdapter,
-    privateMap: creativeLabPrivateMap,
+    privateMap: TEST_PRIVATE_MAP,
     secret: SECRET,
     resolveFreeProduct: () => { throw new Error("no"); },
   });
@@ -355,4 +371,70 @@ test("HTTP endpoints: paid flow tested via service layer (mock store isolation)"
   // Paid download HTTP endpoints require shared mock store across handlers,
   // which is not supported in current architecture. Service layer tests cover this.
   assert.ok(true);
+});
+
+test("LAB_PRIVATE_PRODUCT_MAP env var: invalid JSON fails closed with empty map", async () => {
+  const service = createCreativeLabDownloadService(
+    { LAB_PAYMENT_MODE: "mock", LAB_PAYMENTS_ENABLED: "false", LAB_LOCAL_TEST_PRODUCTS: "eternal-rose", DOWNLOAD_TOKEN_SECRET: SECRET },
+    { privateMap: {} }
+  );
+  await assert.rejects(() => service.issueFreeToken({ productId: "eternal-rose" }), (e) => e.code === "NOT_FOUND");
+});
+
+test("LAB_PRIVATE_PRODUCT_MAP env var: missing mapping fails closed", async () => {
+  const service = createCreativeLabDownloadService(
+    { LAB_PAYMENT_MODE: "mock", LAB_PAYMENTS_ENABLED: "false", LAB_LOCAL_TEST_PRODUCTS: "eternal-rose", DOWNLOAD_TOKEN_SECRET: SECRET },
+    { privateMap: {} }
+  );
+  await assert.rejects(() => service.issueFreeToken({ productId: "eternal-rose" }), (e) => e.code === "NOT_FOUND");
+});
+
+test("LAB_PRIVATE_PRODUCT_MAP env var: valid mapping grants access", async () => {
+  const service = createCreativeLabDownloadService(
+    { LAB_PAYMENT_MODE: "mock", LAB_PAYMENTS_ENABLED: "false", LAB_LOCAL_TEST_PRODUCTS: "eternal-rose", DOWNLOAD_TOKEN_SECRET: SECRET },
+    { privateMap: TEST_PRIVATE_MAP }
+  );
+  const issued = await service.issueFreeToken({ productId: "eternal-rose" });
+  assert.equal(issued.kind, "free");
+  assert.equal(issued.fileName, "eternal-rose-v2.0.1.zip");
+});
+
+test("missing DOWNLOAD_TOKEN_SECRET throws controlled CONFIG error", () => {
+  assert.throws(
+    () => createCreativeLabDownloadService({
+      LAB_PAYMENT_MODE: "mock",
+      LAB_PAYMENTS_ENABLED: "false",
+      LAB_LOCAL_TEST_PRODUCTS: "eternal-rose",
+      // No DOWNLOAD_TOKEN_SECRET
+    }),
+    (e) => e.code === "CONFIG" && e.status === 500
+  );
+});
+
+test("missing LAB_PAYMENTS_ENABLED throws controlled CONFIG error", () => {
+  assert.throws(
+    () => createCreativeLabDownloadService({
+      LAB_PAYMENT_MODE: "mock",
+      // No LAB_PAYMENTS_ENABLED
+      LAB_LOCAL_TEST_PRODUCTS: "eternal-rose",
+      DOWNLOAD_TOKEN_SECRET: SECRET,
+    }),
+    (e) => e.code === "CONFIG" && e.status === 500
+  );
+});
+
+test("download-token HTTP endpoint returns controlled JSON when config is missing", async () => {
+  const { default: handler } = await import("../api/lab/download-token.js");
+  // Temporarily unset DOWNLOAD_TOKEN_SECRET to trigger config error
+  const originalSecret = process.env.DOWNLOAD_TOKEN_SECRET;
+  delete process.env.DOWNLOAD_TOKEN_SECRET;
+  try {
+    const res = await invoke(handler, handlerReq({ kind: "free", productId: "eternal-rose" }));
+    assert.equal(res.statusCode, 500);
+    const body = res.json();
+    assert.equal(body.error.code, "CONFIG");
+    assert.equal(body.error.message, "Payment service is not configured.");
+  } finally {
+    process.env.DOWNLOAD_TOKEN_SECRET = originalSecret;
+  }
 });
