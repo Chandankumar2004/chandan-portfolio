@@ -34,6 +34,11 @@ test("vercel.json CSP connect-src contains data: for embedded GLTF buffers", () 
   assert.ok(connectSrc.includes("data:"));
 });
 
+test("vercel.json CSP connect-src contains blob: for embedded GLTF texture loading", () => {
+  const connectSrc = cspValue.match(/connect-src[^;]*/)[0];
+  assert.ok(connectSrc.includes("blob:"));
+});
+
 test("vercel.json CSP does not contain wildcard permissions (*)", () => {
   assert.doesNotMatch(cspValue, /\*[^a-z]/);
 });
