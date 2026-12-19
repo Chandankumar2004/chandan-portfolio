@@ -99,6 +99,9 @@ const requestJson = async ({ fetchImpl, url, options, timeoutMs = 10000 }) => {
     const error = new PaymentError("Payment provider rejected the request.", "UPSTREAM");
     error.httpStatus = response.status;
     error.providerCode = data && typeof data === "object" ? data.code || null : null;
+    // Minimal sanitized diagnostics: HTTP status and provider error code only.
+    // No secrets, customer data, or response body are logged.
+    console.error("[cashfree] upstream error", { status: response.status, code: error.providerCode });
     throw error;
   }
   if (!data || typeof data !== "object") {
