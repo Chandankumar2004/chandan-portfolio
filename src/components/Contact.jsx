@@ -6,6 +6,7 @@ import { styles } from "../styles";
 import { SectionWrapper } from "../hoc";
 import { slideIn } from "../utils/motion";
 
+import EarthErrorBoundary from "./canvas/EarthErrorBoundary";
 const EarthCanvas = lazy(() => import("./canvas/Earth"));
 
 const inputClassName = "w-full rounded-2xl border border-white/[0.035] bg-[#100d25] px-4 py-3.5 font-medium text-white outline-none shadow-[inset_7px_7px_14px_#080613,inset_-7px_-7px_14px_#1c163f] transition placeholder:text-[#aaa6c3]/80 focus:border-violet-300/35 focus:shadow-[inset_4px_4px_9px_#080613,inset_-4px_-4px_9px_#21194c,0_0_0_3px_rgba(139,92,246,0.12)]";
@@ -198,7 +199,11 @@ const Contact = () => {
         style={{ zIndex: 2, pointerEvents: "none" }}
       >
         <Suspense fallback={<div className="flex h-full items-center justify-center"><span className="canvas-loader" /></div>}>
-          {loadEarth && <EarthCanvas />}
+          {loadEarth && (
+          <EarthErrorBoundary>
+            <EarthCanvas />
+          </EarthErrorBoundary>
+        )}
         </Suspense>
       </motion.div>
 
