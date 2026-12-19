@@ -15,7 +15,7 @@ const FeedbackCard = React.memo(({ testimonial, name, designation, company, avat
   useEffect(() => {
     const el = cardRef.current;
 
-    gsap.fromTo(
+    const tween = gsap.fromTo(
       el,
       {
         opacity: 0,
@@ -33,6 +33,11 @@ const FeedbackCard = React.memo(({ testimonial, name, designation, company, avat
         },
       }
     );
+
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
   }, []);
 
   return (

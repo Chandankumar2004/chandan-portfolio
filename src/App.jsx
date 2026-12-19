@@ -1,66 +1,84 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { BrowserRouter } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import {
-  About,
-  Contact,
-  Experience,
-  Feedbacks,
-  Freelance,
-  Hero,
-  Navbar,
-  Tech,
-  Works,
-} from "./components";
-import Footer from "./components/Footer";
+import HomePage from "./pages/HomePage";
 
-const StarsCanvas = lazy(() => import("./components/canvas/Stars"));
+const CreativeLab = lazy(() => import("./pages/CreativeLab"));
+const LabCheckout = lazy(() => import("./pages/LabCheckout"));
+const LabReturn = lazy(() => import("./pages/LabReturn"));
+const ProductDetails = lazy(() => import("./pages/ProductDetails"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
+const PreviewPage = lazy(() => import("./pages/PreviewPage"));
+const VideoExportPage = lazy(() => import("./pages/VideoExportPage"));
+const GiftPage = lazy(() => import("./pages/GiftPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-const App = () => {
-  const lowerSectionRef = useRef(null);
-  const [loadStars, setLoadStars] = useState(false);
+const RouteFallback = () => (
+  <div className='flex min-h-screen items-center justify-center bg-primary'>
+    <span className='canvas-loader' />
+  </div>
+);
+
+const ScrollManager = () => {
+  const { pathname, hash } = useLocation();
+  const previousPathname = useRef(pathname);
 
   useEffect(() => {
-    const target = lowerSectionRef.current;
-    if (!target || !window.IntersectionObserver) {
-      setLoadStars(true);
-      return undefined;
+    if (hash) {
+      const id = hash.slice(1);
+      let frameId;
+
+      const scrollToSection = () => {
+        const element = document.getElementById(id);
+        if (element) {
+          element.scrollIntoView();
+          return true;
+        }
+        return false;
+      };
+
+      if (!scrollToSection()) {
+        let attempts = 0;
+        const retry = () => {
+          attempts += 1;
+          if (scrollToSection() || attempts >= 20) return;
+          frameId = requestAnimationFrame(retry);
+        };
+        frameId = requestAnimationFrame(retry);
+      }
+
+      previousPathname.current = pathname;
+      return () => cancelAnimationFrame(frameId);
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setLoadStars(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: "700px 0px" });
+    if (previousPathname.current !== pathname) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    previousPathname.current = pathname;
+    return undefined;
+  }, [pathname, hash]);
 
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <BrowserRouter>
-      <div className='relative z-0 bg-primary'>
-        <div className='bg-hero-pattern bg-cover bg-no-repeat bg-center'>
-          <Navbar />
-          <Hero />
-        </div>
-        <About />
-        <Experience />
-        <Tech />
-        <Works />
-        <Freelance />
-        <Feedbacks />
-        <div ref={lowerSectionRef} className='relative z-0' style={{ isolation: "isolate" }}>
-          <Contact />
-          <Suspense fallback={null}>
-            {loadStars && <StarsCanvas />}
-          </Suspense>
-          <Footer />
-        </div>
-      </div>
-    </BrowserRouter>
-  );
+  return null;
 };
+
+const App = () => (
+  <BrowserRouter>
+    <ScrollManager />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path='/' element={<HomePage />} />
+        <Route path='/lab' element={<CreativeLab />} />
+        <Route path='/lab/checkout' element={<LabCheckout />} />
+        <Route path='/lab/return' element={<LabReturn />} />
+        <Route path='/lab/preview/:slug' element={<PreviewPage />} />
+        <Route path='/lab/export-video/:orderId' element={<VideoExportPage />} />
+        <Route path='/lab/gift/:token' element={<GiftPage />} />
+        <Route path='/lab/:slug' element={<ProductDetails />} />
+        <Route path='/legal/:slug' element={<LegalPage />} />
+        <Route path='*' element={<NotFound />} />
+      </Routes>
+    </Suspense>
+  </BrowserRouter>
+);
 
 export default App;

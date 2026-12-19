@@ -28,10 +28,12 @@ const Hero = () => {
   const [typedGreeting, setTypedGreeting] = useState("");
 
   useEffect(() => {
+    let writer;
     const typeCode = () => {
+      if (writer) window.clearInterval(writer);
       setTypedLength(0);
       let character = 0;
-      const writer = window.setInterval(() => {
+      writer = window.setInterval(() => {
         character += 1;
         setTypedLength(character);
         if (character >= code.length) window.clearInterval(writer);
@@ -40,7 +42,10 @@ const Hero = () => {
 
     typeCode();
     const restart = window.setInterval(typeCode, 10000);
-    return () => window.clearInterval(restart);
+    return () => {
+      window.clearInterval(restart);
+      if (writer) window.clearInterval(writer);
+    };
   }, []);
 
   useEffect(() => {

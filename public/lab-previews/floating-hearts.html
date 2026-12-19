@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Floating Hearts — Live Preview</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #150826; }
+      body {
+        background: radial-gradient(circle at 30% 20%, #4c1d95 0%, transparent 55%),
+          radial-gradient(circle at 75% 80%, #86198f 0%, transparent 50%),
+          linear-gradient(160deg, #1b0f33, #0d0721);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      canvas { display: block; width: 100%; height: 100%; }
+      .hint {
+        position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+        color: #e9d5ff; font-size: 14px; letter-spacing: .04em; opacity: .85;
+        pointer-events: none; text-align: center; white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="hearts" aria-label="Animated floating hearts. Click or tap anywhere to burst hearts."></canvas>
+    <p class="hint">Click or tap anywhere</p>
+    <script>
+      (function () {
+        var canvas = document.getElementById("hearts");
+        var ctx = canvas.getContext("2d");
+        var hearts = [];
+        var raf = null;
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var COLORS = ["#f472b6", "#fb7185", "#e879f9", "#c084fc", "#fda4af"];
+
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        function drawHeart(x, y, size, color, alpha) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = color;
+          ctx.translate(x, y);
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.35);
+          ctx.bezierCurveTo(0, 0, -size * 0.55, -size * 0.1, -size * 0.5, size * 0.25);
+          ctx.bezierCurveTo(-size * 0.45, size * 0.55, -size * 0.15, size * 0.7, 0, size);
+          ctx.bezierCurveTo(size * 0.15, size * 0.7, size * 0.45, size * 0.55, size * 0.5, size * 0.25);
+          ctx.bezierCurveTo(size * 0.55, -size * 0.1, 0, 0, 0, size * 0.35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function spawn(x, y, count, burst) {
+          for (var i = 0; i < count; i++) {
+            hearts.push({
+              x: x !== undefined ? x : Math.random() * canvas.width,
+              y: y !== undefined ? y : canvas.height + 30,
+              size: 8 + Math.random() * 18,
+              speed: 0.4 + Math.random() * 1.1,
+              sway: Math.random() * Math.PI * 2,
+              swaySpeed: 0.01 + Math.random() * 0.02,
+              color: COLORS[Math.floor(Math.random() * COLORS.length)],
+              vx: burst ? (Math.random() - 0.5) * 3 : 0,
+              vy: burst ? -Math.random() * 3 - 1 : 0,
+              life: 1
+            });
+          }
+        }
+
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (var i = hearts.length - 1; i >= 0; i--) {
+            var h = hearts[i];
+            h.sway += h.swaySpeed;
+            h.x += Math.sin(h.sway) * 0.6 + h.vx;
+            h.y -= h.speed + h.vy * -1;
+            if (h.vy !== 0) { h.vy += 0.03; h.life -= 0.008; }
+            if (h.y < -40 || h.life <= 0) { hearts.splice(i, 1); continue; }
+            drawHeart(h.x, h.y, h.size, h.color, Math.max(0.15, Math.min(1, h.life)));
+          }
+          if (hearts.length < 26 && Math.random() < 0.12) spawn(undefined, undefined, 1, false);
+          raf = window.requestAnimationFrame(tick);
+        }
+
+        canvas.addEventListener("pointerdown", function (event) {
+          spawn(event.clientX, event.clientY, 14, true);
+        });
+
+        if (reduced) {
+          for (var j = 0; j < 22; j++) {
+            drawHeart(Math.random() * canvas.width, Math.random() * canvas.height, 8 + Math.random() * 18, COLORS[j % COLORS.length], 0.75);
+          }
+        } else {
+          spawn(undefined, undefined, 18, false);
+          tick();
+        }
+      })();
+    </script>
+  </body>
+</html>

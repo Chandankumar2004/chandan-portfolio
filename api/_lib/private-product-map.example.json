@@ -1,0 +1,14 @@
+{
+  "__test__@1.0.0": {
+    "productId": "__test__",
+    "version": "1.0.0",
+    "zipPath": "test/sample-design-v1.zip",
+    "fileName": "sample-design-v1.zip"
+  },
+  "eternal-rose@2.0.1": {
+    "productId": "eternal-rose",
+    "version": "2.0.1",
+    "zipPath": "3d-creations/eternal-rose-v2.0.1.zip",
+    "fileName": "eternal-rose-v2.0.1.zip"
+  }
+}

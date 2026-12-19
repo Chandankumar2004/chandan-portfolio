@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { styles } from "../styles";
 import { navLinks } from "../constants";
@@ -11,6 +11,8 @@ const Navbar = () => {
   const [active, setActive] = useState("");
   const [toggle, setToggle] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const location = useLocation();
+  const isLab = location.pathname.startsWith("/lab");
 
   useEffect(() => {
     const handleScroll = () => {
@@ -49,7 +51,7 @@ const Navbar = () => {
           className='flex items-center gap-2'
           onClick={() => {
             setActive("");
-            window.scrollTo(0, 0);
+            if (location.pathname === "/") window.scrollTo(0, 0);
           }}
         >
           <p className='text-white text-[18px] font-bold cursor-pointer flex '>
@@ -67,9 +69,17 @@ const Navbar = () => {
               } header-nav-link hover:text-white text-[18px] font-medium cursor-pointer`}
               onClick={() => setActive(nav.title)}
             >
-              <a href={`#${nav.id}`}>{nav.title}</a>
+              <Link to={`/#${nav.id}`}>{nav.title}</Link>
             </li>
           ))}
+          <li
+            className={`${
+              isLab ? "text-white" : "text-secondary"
+            } header-nav-link hover:text-white text-[18px] font-medium cursor-pointer`}
+            onClick={() => setActive("")}
+          >
+            <Link to='/lab'>Creative Lab</Link>
+          </li>
           <li
             className="header-nav-link text-secondary hover:text-white text-[18px] font-medium cursor-pointer"
             onClick={() => setActive("")}
@@ -118,10 +128,20 @@ const Navbar = () => {
                     setActive(nav.title);
                   }}
                 >
-
-                  <a href={`#${nav.id}`}>{nav.title}</a>
+                  <Link to={`/#${nav.id}`}>{nav.title}</Link>
                 </li>
               ))}
+              <li
+                className={`font-poppins font-medium cursor-pointer text-[16px] ${
+                  isLab ? "text-white" : "text-secondary"
+                }`}
+                onClick={() => {
+                  setToggle(false);
+                  setActive("");
+                }}
+              >
+                <Link to='/lab'>Creative Lab</Link>
+              </li>
               <li
                 className={`font-poppins font-medium cursor-pointer text-[16px] text-secondary`}
                 onClick={() => {

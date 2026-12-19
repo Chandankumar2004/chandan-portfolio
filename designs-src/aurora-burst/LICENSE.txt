@@ -1,0 +1,6 @@
+Creative Lab demo license
+
+This sample design is provided for local Creative Lab demonstration purposes
+only. It is not available for redistribution, resale, or use in production
+projects. The live preview may be viewed in the browser; the packaged source
+exists solely to demonstrate the local publishing and download workflow.

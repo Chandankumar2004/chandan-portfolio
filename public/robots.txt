@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /lab/checkout
+Disallow: /lab/return
+Disallow: /lab/preview/
 
 Sitemap: https://chandan-portfolio-tau.vercel.app/sitemap.xml

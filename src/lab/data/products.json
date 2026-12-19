@@ -1,0 +1,82 @@
+{
+  "categories": [
+    {
+      "id": "all",
+      "label": "All"
+    },
+    {
+      "id": "3d-creations",
+      "label": "3D Creations"
+    }
+  ],
+  "products": [
+    {
+      "id": "eternal-rose",
+      "slug": "eternal-rose",
+      "title": "Eternal Rose",
+      "descriptionShort": "A cinematic personalized 3D rose that blooms in a dark luxury garden — customize the recipient, message and colour for a one-of-a-kind digital gift.",
+      "descriptionFull": "Eternal Rose is a premium cinematic 3D experience built with vanilla JavaScript and Three.js. A procedurally grown rose blooms petal by petal in a dark, glowing garden with drifting golden particles and falling petals. Personalize the recipient name, sender name and romantic message — then choose from three purchase options: a shareable gift link (₹5), a personalized video export (₹10), or the complete editable source code ZIP (₹29). Everything runs locally with an editable config.js — no backend, no accounts, no external requests.",
+      "category": "3d-creations",
+      "tags": [
+        "rose",
+        "3d",
+        "blooming",
+        "petals",
+        "romantic",
+        "personalized",
+        "gift",
+        "three.js",
+        "webgl"
+      ],
+      "pricePaise": 500,
+      "thumbnail": "/lab-previews/eternal-rose/preview-poster.jpg",
+      "previewVideo": {
+        "src": "/lab-previews/eternal-rose/preview/preview.mp4",
+        "poster": "/lab-previews/eternal-rose/preview-poster.jpg",
+        "mimeType": "video/mp4",
+        "fallbackSrc": "/lab-previews/eternal-rose/preview/preview.webm",
+        "fallbackMimeType": "video/webm"
+      },
+      "poster": "/lab-previews/eternal-rose/preview-poster.jpg",
+      "gallery": [],
+      "technologies": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Three.js",
+        "WebGL"
+      ],
+      "previewUrl": "/lab/preview/eternal-rose",
+      "version": "2.0.1",
+      "featured": true,
+      "status": "published",
+      "demo": false,
+      "createdAt": "2026-12-11",
+      "updatedAt": "2026-12-12",
+      "license": "MIT License — personal and commercial use with attribution; see LICENSE.txt in the download.",
+      "purchaseOptions": [
+        {
+          "id": "share_gift",
+          "label": "Share Gift",
+          "description": "Personalized shareable link — recipient opens the gift instantly, no payment needed.",
+          "pricePaise": 500,
+          "features": ["Copy link", "Native share", "WhatsApp share", "Watermark-free for recipient"]
+        },
+        {
+          "id": "download_video",
+          "label": "Download Video",
+          "description": "Personalized 1080p cinematic video with your names and message — watermark removed.",
+          "pricePaise": 1000,
+          "features": ["MP4 where supported", "WebM fallback", "1080p target", "Watermark-free"]
+        },
+        {
+          "id": "download_source",
+          "label": "Download Source",
+          "description": "Complete editable source code — HTML, CSS, JS, Three.js, assets, README and license.",
+          "pricePaise": 2900,
+          "features": ["Full source ZIP", "Editable config.js", "Local Three.js bundle", "Documentation included"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "aurora-burst-canvas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive aurora particle canvas — Creative Lab Phase 09 demo design.",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}

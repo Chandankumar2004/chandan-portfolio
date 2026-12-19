@@ -27,7 +27,10 @@ const useGsap = (elementRef, animation, delay = 0) => {
           },
         }
       );
-      return () => tween.kill();
+      return () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+      };
     }
     return undefined;
   }, [elementRef, delay]);

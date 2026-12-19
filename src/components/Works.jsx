@@ -100,7 +100,7 @@ const ProjectCard = React.memo(({
 const Works = () => {
   useEffect(() => {
     // Stagger effect for project cards
-    gsap.fromTo(
+    const tween = gsap.fromTo(
       ".project-card", // Select all project cards
       {
         opacity: 0,
@@ -119,6 +119,11 @@ const Works = () => {
         },
       }
     );
+
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
   }, []);
 
   return (

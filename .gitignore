@@ -24,6 +24,15 @@ dist-ssr
 *.sw?
 
 .env
+.env.*
+!.env.example
+release/
+
+# Server-only Creative Lab product→ZIP mapping (never commit private paths)
+api/_lib/private-product-map.json
+
+# Paid customer source (kept locally, never committed to portfolio repo)
+designs-src/eternal-rose-v2.0.1/
 
 # vscode
 .vscode
