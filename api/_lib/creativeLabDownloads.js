@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import catalogue from "../../src/lab/data/products.json" with { type: "json" };
+
 import { createCreativeLabVerificationService, parseLocalTestProductIds } from "./creativeLabPayments.js";
 import { createDownloadService } from "./downloadService.js";
 import { getDownloadTokenSecret } from "./downloadTokens.js";
@@ -13,23 +15,6 @@ import { validatePrivateMap } from "./githubStorage.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-function findRepoRoot(startDir) {
-  let current = startDir;
-  for (let i = 0; i < 10; i++) {
-    const marker = join(current, "src/lab/data/products.json");
-    try {
-      readFileSync(marker, "utf8");
-      return current;
-    } catch {
-      const parent = dirname(current);
-      if (parent === current) break;
-      current = parent;
-    }
-  }
-  throw new Error("Could not find repo root from " + startDir);
-}
-const repoRoot = findRepoRoot(__dirname);
 
 const readPrivateMapFromEnv = (env = process.env) => {
   const raw = String(env.LAB_PRIVATE_PRODUCT_MAP || "").trim();
@@ -60,7 +45,6 @@ const readPrivateMapFromEnv = (env = process.env) => {
 };
 
 const privateMap = readPrivateMapFromEnv();
-const catalogue = JSON.parse(readFileSync(join(repoRoot, "src/lab/data/products.json"), "utf8"));
 
 export const createCreativeLabFreeProductResolver = (env = process.env) => {
   const config = resolvePaymentConfig(env);

@@ -1,7 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { dirname, resolve, join } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import catalogue from "../../../src/lab/data/products.json" with { type: "json" };
+
 import { assertMethod, readJsonBody, sendError, sendJson } from "../../_lib/paymentHttp.js";
 import { assertRateLimit } from "../../_lib/rateLimit.js";
 import { getWebsiteConfig } from "../../_lib/paymentWebsites.js";
@@ -9,23 +11,6 @@ import { verifyShareGiftProof, getPurchaseProofSecret } from "../../_lib/purchas
 import { createCreativeLabVerificationService } from "../../_lib/creativeLabPayments.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-function findRepoRoot(startDir) {
-  let current = startDir;
-  for (let i = 0; i < 10; i++) {
-    const marker = join(current, "src/lab/data/products.json");
-    try {
-      readFileSync(marker, "utf8");
-      return current;
-    } catch {
-      const parent = dirname(current);
-      if (parent === current) break;
-      current = parent;
-    }
-  }
-  throw new Error("Could not find repo root from " + startDir);
-}
-const repoRoot = findRepoRoot(__dirname);
-const catalogue = JSON.parse(readFileSync(join(repoRoot, "src/lab/data/products.json"), "utf8"));
 
 export default async function handler(req, res) {
   try {

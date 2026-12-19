@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import catalogue from "../../src/lab/data/products.json" with { type: "json" };
 
 import { PaymentError } from "./paymentErrors.js";
 import { createVerificationServiceForWebsite } from "./paymentVerification.js";
@@ -9,28 +8,6 @@ import { resolvePaymentConfig } from "./paymentConfig.js";
 import { createPaymentServiceForWebsite } from "./paymentService.js";
 import { createPurchaseRecoveryServiceForWebsite } from "./purchaseRecovery.js";
 import { getPurchaseProofSecret, issuePurchaseProof, issueRecoveryProof, issueShareGiftProof } from "./purchaseProof.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-// Go up from api/_lib -> api -> chandan-portfolio (repo root)
-// Use a function to find the repo root by looking for a known marker
-function findRepoRoot(startDir) {
-  let current = startDir;
-  for (let i = 0; i < 10; i++) {
-    const marker = join(current, "src/lab/data/products.json");
-    try {
-      readFileSync(marker, "utf8");
-      return current;
-    } catch {
-      const parent = dirname(current);
-      if (parent === current) break;
-      current = parent;
-    }
-  }
-  throw new Error("Could not find repo root from " + startDir);
-}
-const repoRoot = findRepoRoot(__dirname);
-const catalogue = JSON.parse(readFileSync(join(repoRoot, "src/lab/data/products.json"), "utf8"));
 
 export const parseLocalTestProductIds = (env = process.env) => {
   const values = new Set();
@@ -117,7 +94,7 @@ export const createCreativeLabProductResolver = (env = process.env) => {
 export const createCreativeLabPaymentService = (env = process.env, deps = {}) => {
   const resolver = (productId, purchaseOption) => createCreativeLabProductResolver(env)(productId, purchaseOption);
   const baseService = createPaymentServiceForWebsite(env, "creative-lab", resolver, deps);
-  
+
   const originalCreateOrder = baseService.createOrder.bind(baseService);
   baseService.createOrder = async ({ productId, customer, idempotencyKey, clientAmountPaise, purchaseOption = "download_source", personalization, legalConsent }) => {
     const product = findCatalogueProduct(productId);
@@ -147,7 +124,7 @@ export const createCreativeLabPaymentService = (env = process.env, deps = {}) =>
       personalizationHash: hashPersonalization(personalization),
     };
   };
-  
+
   return baseService;
 };
 
