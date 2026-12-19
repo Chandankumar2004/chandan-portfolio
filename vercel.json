@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/((?!lab-previews/|lab-thumbs/|lab-gallery/|api/).*)", "destination": "/index.html" }
+    { "source": "/((?!lab-previews/|lab-thumbs/|lab-gallery/|api/|assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
