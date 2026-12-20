@@ -1127,7 +1127,14 @@ const tick = () => {
 };
 applyTimeline(simTime % DURATION);
 drawHud(simTime % DURATION);
-tick();
+try {
+  tick();
+  const posterOverlay = document.getElementById("poster-overlay");
+  if (posterOverlay) posterOverlay.classList.add("hidden");
+} catch {
+  const posterOverlay = document.getElementById("poster-overlay");
+  if (posterOverlay) posterOverlay.classList.add("hidden");
+}
 if (window.parent && window.parent !== window) {
   window.parent.postMessage({ type: "ETERNAL_ROSE_READY", sessionId: previewSessionId, payload: { duration: DURATION } }, "*");
 }
