@@ -9,8 +9,10 @@ import { createPreviewSessionId, postPreviewCustomization } from "../lab/lib/liv
 import { applyNoIndex } from "../lab/lib/seo";
 import catalogueData from "../lab/data/products.json";
 import { styles } from "../styles";
+import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
 
 const GiftPage = () => {
+  const { error: notifyError, success: notifySuccess } = useNotifications();
   const { token } = useParams();
   const [gift, setGift] = useState(null);
   const [error, setError] = useState(null);
@@ -42,11 +44,14 @@ const GiftPage = () => {
         if (response.ok && data?.valid) {
           giftRef.current = data;
           setGift(data);
+          notifySuccess("Gift verified", "Your personalized gift has been confirmed and is ready to open.", { duration: 4000 });
         } else {
           setError(data?.error?.message || data?.error || "This gift link is invalid or has expired.");
+          notifyError("Gift not found", data?.error?.message || "This gift link is invalid or has expired.", { action: "Dismiss", duration: 8000 });
         }
       } catch (err) {
         setError("Failed to verify gift. Please try again.");
+        notifyError("Verification failed", "Failed to verify this gift link. Please check your connection and try again.", { action: "Retry", duration: 8000 });
       } finally {
         setLoading(false);
       }
@@ -75,8 +80,10 @@ const GiftPage = () => {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+      notifySuccess("Link copied", "The gift link has been copied to your clipboard.", { duration: 3000 });
     } catch {
       setCopied(false);
+      notifyError("Copy failed", "Could not copy the gift link. Please try again.", { action: "Retry", duration: 6000 });
     }
   };
 

@@ -12,6 +12,8 @@ import { applyNoIndex } from "../lab/lib/seo";
 import { launchCashfreeCheckout } from "../lab/lib/cashfreeSdk";
 import catalogueData from "../lab/data/products.json";
 import { styles } from "../styles";
+import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
+import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
 const SIMULATIONS = [
   { outcome: "success", label: "Simulate successful payment" },
@@ -70,13 +72,13 @@ const downloadRecoveryReceipt = (order) => {
 };
 
 const LabCheckout = () => {
+  const { error: notifyError, success: notifySuccess, loading: notifyLoading, remove: removeNotification } = useNotifications();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const idempotencyKeyRef = useRef(createIdempotencyKey());
   const [form, setForm] = useState({ customerName: "", customerEmail: "", customerPhone: "" });
   const [order, setOrder] = useState(null);
   const [busyAction, setBusyAction] = useState("");
-  const [error, setError] = useState("");
   const [consentChecked, setConsentChecked] = useState(false);
 
   const productParam = searchParams.get("product") || "";
@@ -103,11 +105,11 @@ const LabCheckout = () => {
     event.preventDefault();
     if (!product || busyAction) return;
     if (!consentChecked) {
-      setError("Please tick the consent box to confirm you have reviewed the policies before payment.");
+      notifyError("Incomplete checkout", "Please tick the consent box to confirm you have reviewed the policies before payment.", { duration: 6000 });
       return;
     }
     setBusyAction("create");
-    setError("");
+    const loadingId = notifyLoading("Creating order", "Your secure order is being prepared…");
     try {
       const result = await postJson("/api/lab/checkout", {
         productId: product.id,
@@ -117,6 +119,7 @@ const LabCheckout = () => {
         idempotencyKey: idempotencyKeyRef.current,
         legalConsent: { policyVersion: LEGAL_CONFIG.policyVersion, acceptedAt: new Date().toISOString() },
       });
+      removeNotification(loadingId);
       if (result.accessToken) {
         saveLocalOrderAccess(result.orderId, result.accessToken);
       }
@@ -127,8 +130,11 @@ const LabCheckout = () => {
         saveRecoveryProof(result.orderId, result.recoveryProof);
       }
       setOrder(result);
+      notifySuccess("Order created", `Local order ${result.orderId} created. Choose a simulation below.`, { duration: 4000 });
     } catch (submitError) {
-      setError(submitError.message);
+      removeNotification(loadingId);
+      const mapped = mapErrorToNotification(submitError);
+      notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
     } finally {
       setBusyAction("");
     }
@@ -137,24 +143,26 @@ const LabCheckout = () => {
   const handleLaunchPayment = async () => {
     if (!order || busyAction) return;
     setBusyAction("pay");
-    setError("");
+    const loadingId = notifyLoading("Opening payment", "Connecting to secure Cashfree checkout…");
     try {
       const result = await launchCashfreeCheckout({
         paymentSessionId: order.checkout?.paymentSessionId,
         mode: order.sdkMode || "sandbox",
         redirectTarget: "_self",
       });
+      removeNotification(loadingId);
       if (result?.error) {
-        setError(result.error.message || "The secure payment window could not be opened.");
+        notifyError("Payment window failed", result.error.message || "The secure payment window could not be opened.", { action: "Retry", duration: 8000 });
         setBusyAction("");
       }
       // If redirect was requested the browser navigates away; otherwise stay put.
       if (!result?.redirect && !result?.error) {
         setBusyAction("");
-        setError("The payment window opened but did not redirect. You can close it and return to this page to check status.");
+        notifyError("Payment window did not redirect", "The payment window opened but did not redirect. You can close it and return to this page to check status.", { action: "Dismiss", duration: 8000 });
       }
     } catch (launchError) {
-      setError(launchError?.message || "Could not open the secure payment window. Please try again.");
+      removeNotification(loadingId);
+      notifyError("Could not open payment", launchError?.message || "Could not open the secure payment window. Please try again.", { action: "Retry", duration: 8000 });
       setBusyAction("");
     }
   };
@@ -162,16 +170,18 @@ const LabCheckout = () => {
   const handleSimulate = async (outcome) => {
     if (!order || busyAction) return;
     setBusyAction(outcome);
-    setError("");
+    const loadingId = notifyLoading("Simulating payment", `Applying ${outcome} outcome…`);
     try {
       await postJson("/api/lab/simulate", {
         orderId: order.orderId,
         accessToken: order.accessToken || "",
         outcome,
       });
+      removeNotification(loadingId);
       navigate(`/lab/return?order_id=${encodeURIComponent(order.orderId)}`);
     } catch (simulateError) {
-      setError(simulateError.message);
+      removeNotification(loadingId);
+      notifyError("Simulation failed", simulateError.message, { action: "Retry", duration: 8000 });
       setBusyAction("");
     }
   };
@@ -284,12 +294,6 @@ const LabCheckout = () => {
                       <Link to='/legal/delivery' target='_blank' rel='noreferrer' className='font-bold text-[#c4b5fd] underline-offset-2 hover:text-white hover:underline'>Delivery Policy</Link>.
                     </span>
                   </label>
-
-                  {error && (
-                    <p className='rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200' role='alert'>
-                      {error}
-                    </p>
-                  )}
 
                   {!order ? (
                     <button

@@ -47,6 +47,8 @@ import { LEGAL_CONFIG } from "../lab/lib/legalConfig";
 import { applyProductSeo } from "../lab/lib/seo";
 import catalogueData from "../lab/data/products.json";
 import { styles } from "../styles";
+import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
+import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
 const DEFAULT_OPTIONS = [
   { id: "share_gift", label: "Share Gift", pricePaise: 500 },
@@ -154,6 +156,7 @@ const OptionCard = ({ selected, onClick, disabled, children, className = "" }) =
 );
 
 const ProductDetails = () => {
+  const { error: notifyError, success: notifySuccess, loading: notifyLoading, info: notifyInfo, remove: removeNotification } = useNotifications();
   const { slug } = useParams();
   const navigate = useNavigate();
   const product = getProductBySlug(catalogueData.products, slug);
@@ -274,7 +277,7 @@ const ProductDetails = () => {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await previewBoxRef.current?.requestFullscreen?.();
     } catch {
-      setNotice({ kind: "error", text: "Fullscreen is not available in this browser frame." });
+      notifyError("Fullscreen unavailable", "Fullscreen is not available in this browser frame.", { action: "Dismiss", duration: 6000 });
     }
   };
 
@@ -314,8 +317,7 @@ const ProductDetails = () => {
     setContactError("");
     const custom = customOverride || customizationRef.current;
     setBusyOption(optionId);
-    setNotice(null);
-    setCopied(false);
+    const loadingId = notifyLoading("Preparing checkout", "Your order is being created…");
     try {
       const { response, data } = await postJson("/api/lab/checkout", {
         productId: product.id,
@@ -354,17 +356,19 @@ const ProductDetails = () => {
             paymentSessionId: data.checkout?.paymentSessionId,
             sdkMode: data.sdkMode || "sandbox",
           });
-          setNotice({ kind: "info", text: "Save your recovery receipt, then continue to secure payment." });
+          removeNotification(loadingId);
+          notifySuccess("Order created", `Order ${data.orderId} created. Save your recovery receipt, then continue to secure payment.`, { duration: 5000 });
           return;
         }
-        setNotice({ kind: "info", text: "Opening secure payment…" });
+        removeNotification(loadingId);
+        notifyLoading("Opening payment", "Connecting to secure Cashfree checkout…");
         try {
           const result = await launchCashfree(data.checkout?.paymentSessionId, data.sdkMode);
           if (!result?.redirect) {
-            setNotice({ kind: "info", text: "Payment window opened. Your purchase unlocks automatically after server verification." });
+            notifyError("Payment window did not redirect", "The payment window opened but did not redirect. You can close it and return to this page to check status.", { action: "Dismiss", duration: 8000 });
           }
         } catch (launchError) {
-          setNotice({ kind: "error", text: launchError?.message || "Could not open the secure payment window. Please try again." });
+          notifyError("Payment window failed", launchError?.message || "Could not open the secure payment window. Please try again.", { action: "Retry", duration: 8000 });
         }
         return;
       }
@@ -396,16 +400,18 @@ const ProductDetails = () => {
           link: `${window.location.origin}/lab/gift/${encodeURIComponent(data.shareProof)}`,
           recoveryProof: data.recoveryProof || "",
         });
-        setNotice({ kind: "success", text: "Payment verified. Your personalized gift link is ready below." });
+        notifySuccess("Share Gift link created", "Your personalized gift link is ready to share.", { duration: 4000 });
       } else if (optionId === "download_video") {
-        setNotice({ kind: "success", text: "Payment verified. Opening your personalized video export…" });
+        notifySuccess("Payment verified", "Your purchase is confirmed. Opening your personalized video export…", { duration: 4000 });
         navigate(`/lab/export-video/${data.orderId}`);
       } else if (optionId === "download_source") {
         await requestDownload({ kind: "paid", orderId: data.orderId, accessToken: data.accessToken, purchaseProof: data.purchaseProof || "" });
-        setNotice({ kind: "success", text: "Payment verified. Your source ZIP download has started." });
+        notifySuccess("Download started", "Your source ZIP download has begun. Check your browser downloads.", { duration: 4000 });
       }
     } catch (error) {
-      setNotice({ kind: "error", text: error?.message || "Something went wrong. Please try again." });
+      removeNotification(loadingId);
+      const mapped = mapErrorToNotification(error);
+      notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
     } finally {
       setBusyOption(null);
     }
@@ -415,7 +421,12 @@ const ProductDetails = () => {
     if (!prePaymentReceipt) return;
     const copied = await copyText(prePaymentReceipt.recoveryProof);
     setReceiptCopied(copied);
-    if (!copied) setReceiptError("Could not copy the code. Select it manually instead.");
+    if (copied) {
+      notifySuccess("Copied to clipboard", "The recovery code has been copied.", { duration: 3000 });
+    } else {
+      setReceiptError("Could not copy the code. Select it manually instead.");
+      notifyError("Copy failed", "Could not copy the recovery code. Please select it manually instead.", { action: "Retry", duration: 6000 });
+    }
   };
 
   const handleContinueToPayment = async () => {
@@ -438,14 +449,14 @@ const ProductDetails = () => {
     setSelectedOptionId(optionId);
     if (!consentChecked) {
       setConsentError(true);
-      setNotice({ kind: "info", text: "Please review the policies and tick the consent box below before payment." });
+      notifyError("Consent required", "Please review the policies and tick the consent box below before payment.", { action: "Dismiss", duration: 6000 });
       consentBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setConsentError(false);
     if (optionId === "share_gift" && !customizationRef.current.recipientName.trim()) {
       setPendingAction("share_gift");
-      setNotice({ kind: "info", text: "Add the recipient's name in Customize, then your gift link will be created." });
+      notifyInfo("Recipient name needed", "Add the recipient's name in Customize, then your gift link will be created.", { duration: 6000 });
       setShowCustomize(true);
       return;
     }
@@ -457,8 +468,10 @@ const ProductDetails = () => {
     try {
       await navigator.clipboard.writeText(shareResult.link);
       setCopied(true);
+      notifySuccess("Link copied", "The gift link has been copied to your clipboard.", { duration: 3000 });
     } catch {
       setCopied(false);
+      notifyError("Copy failed", "Could not copy the gift link. Please try again.", { action: "Retry", duration: 6000 });
     }
   };
 

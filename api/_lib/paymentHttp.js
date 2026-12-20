@@ -109,7 +109,9 @@ export const assertMethod = (req, method) => {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^[+0-9][0-9\s-]{6,19}$/;
+const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
+
+const sanitizePhone = (phone) => String(phone || "").replace(/[\s-]/g, "");
 
 const rejectUnknownKeys = (body, allowedKeys) => {
   const unknown = Object.keys(body).filter((key) => !allowedKeys.includes(key));
@@ -123,19 +125,29 @@ export const validateCheckoutBody = (body) => {
   const productId = String(body.productId || "").trim();
   const customerName = String(body.customerName || "").trim();
   const customerEmail = String(body.customerEmail || "").trim().toLowerCase();
-  const customerPhone = body.customerPhone ? String(body.customerPhone).trim() : "";
+  const customerPhoneRaw = body.customerPhone ? String(body.customerPhone).trim() : "";
+  const customerPhone = sanitizePhone(customerPhoneRaw);
   const idempotencyKey = String(body.idempotencyKey || "").trim();
   if (!/^[a-z0-9][a-z0-9-]*$/.test(productId)) {
-    throw new PaymentError("Invalid product.", "VALIDATION");
+    throw new PaymentError("Invalid product.", "VALIDATION_PRODUCT_INVALID");
   }
-  if (customerName.length < 1 || customerName.length > 80) {
-    throw new PaymentError("Invalid customer name.", "VALIDATION");
+  if (customerName.length < 1) {
+    throw new PaymentError("Your name is required.", "VALIDATION_NAME_MISSING");
+  }
+  if (customerName.length > 80) {
+    throw new PaymentError("Name is too long.", "VALIDATION_NAME_TOO_LONG");
+  }
+  if (!customerEmail) {
+    throw new PaymentError("Your email is required.", "VALIDATION_EMAIL_MISSING");
   }
   if (customerEmail.length > 254 || !EMAIL_PATTERN.test(customerEmail)) {
-    throw new PaymentError("Invalid customer email.", "VALIDATION");
+    throw new PaymentError("Invalid email address.", "VALIDATION_EMAIL_INVALID");
+  }
+  if (customerPhoneRaw && !customerPhone) {
+    throw new PaymentError("Invalid mobile number format.", "VALIDATION_PHONE_INVALID");
   }
   if (customerPhone && !PHONE_PATTERN.test(customerPhone)) {
-    throw new PaymentError("Invalid customer phone.", "VALIDATION");
+    throw new PaymentError("Invalid mobile number format.", "VALIDATION_PHONE_INVALID");
   }
   if (!/^[A-Za-z0-9_-]{8,128}$/.test(idempotencyKey)) {
     throw new PaymentError("Invalid idempotency key.", "VALIDATION");
@@ -149,7 +161,7 @@ export const validateCheckoutBody = (body) => {
   }
   const purchaseOption = body.purchaseOption ? String(body.purchaseOption).trim() : "download_source";
   if (!["share_gift", "download_video", "download_source"].includes(purchaseOption)) {
-    throw new PaymentError("Invalid purchase option.", "VALIDATION");
+    throw new PaymentError("Invalid purchase option.", "VALIDATION_OPTION_INVALID");
   }
   const personalization = body.personalization ? {
     recipientName: String(body.personalization.recipientName || "").slice(0, 40),

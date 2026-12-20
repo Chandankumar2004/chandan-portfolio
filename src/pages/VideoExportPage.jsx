@@ -17,6 +17,8 @@ import catalogueData from "../lab/data/products.json";
 import { getProductBySlug } from "../lab/lib/catalogue";
 import { styles } from "../styles";
 import { exportVideo, getExportResolution, EXPORT_RESOLUTIONS } from "../lab/lib/videoExport";
+import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
+import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
 const RECORD_DURATION_MS = 28000;
 
@@ -233,6 +235,7 @@ const FormatSelector = () => {
 };
 
 const VideoExportPage = () => {
+  const { error: notifyError, success: notifySuccess, loading: notifyLoading, progress: notifyProgress, remove: removeNotification } = useNotifications();
   const { orderId } = useParams();
   const [stage, setStage] = useState("idle");
   const [progress, setProgress] = useState(0);
@@ -287,6 +290,7 @@ const VideoExportPage = () => {
 
   useEffect(() => {
     const fetchOrder = async () => {
+      const loadingId = notifyLoading("Verifying order", "Confirming your purchase for video export…");
       try {
         const accessToken = loadLocalOrderAccess(orderId) || sessionStorage.getItem(`lab-access-${orderId}`) || "";
         const purchaseProof = loadPurchaseProof(orderId);
@@ -296,9 +300,11 @@ const VideoExportPage = () => {
           body: JSON.stringify({ orderId, accessToken, purchaseProof }),
         });
         const data = await response.json().catch(() => null);
+        removeNotification(loadingId);
         if (data?.status === "verified" && data.downloadEligible && data.purchaseOption === "download_video") {
           const prod = getProductBySlug(catalogueData.products, data.productId || data.product?.id);
           if (!prod) {
+            notifyError("Product not found", "The product for this order was not found in the catalogue.", { action: "Dismiss", duration: 8000 });
             setError("Product for this order was not found.");
             return;
           }
@@ -312,10 +318,14 @@ const VideoExportPage = () => {
             format: serverPersonalization.format || "landscape",
           });
           setSelectedFormat(serverPersonalization.format || "landscape");
+          notifySuccess("Order verified", "Your purchase is confirmed. You can now export your video.", { duration: 4000 });
         } else {
+          notifyError("Order not verified", "This page requires a verified Download Video purchase.", { action: "Dismiss", duration: 8000 });
           setError("Order not verified for video export. This page requires a verified Download Video purchase.");
         }
       } catch (err) {
+        removeNotification(loadingId);
+        notifyError("Verification failed", "Failed to verify your order. Please check your connection and try again.", { action: "Retry", duration: 8000 });
         setError("Failed to verify order.");
       }
     };
@@ -352,8 +362,13 @@ const VideoExportPage = () => {
     exportAbortRef.current = false;
     recordingStartRef.current = Date.now();
 
+    const loadingId = notifyLoading("Preparing animation", "Getting the preview ready for export…");
+
     try {
       if (!(await waitForPreviewReady())) throw new Error("Preview did not finish loading. Please reload and try again.");
+
+      removeNotification(loadingId);
+      const progressId = notifyProgress("Rendering video", "Your personalized cinematic video is being rendered locally…");
 
       postPreviewCustomization(previewFrameRef.current, sessionRef.current, {
         recipientName: personalization.recipientName || "",
@@ -380,8 +395,12 @@ const VideoExportPage = () => {
         height
       );
 
-      if (exportAbortRef.current) return;
+      if (exportAbortRef.current) {
+        removeNotification(progressId);
+        return;
+      }
 
+      removeNotification(progressId);
       recordingRef.current = false;
       sendToPreview("ETERNAL_ROSE_PAUSE");
       setVideoBlob(result.blob);
@@ -392,9 +411,13 @@ const VideoExportPage = () => {
       videoUrlRef.current = url;
       setProgress(100);
       setStage("complete");
+      notifySuccess("Video export completed", "Your personalized video is ready to download.", { duration: 4000 });
     } catch (err) {
+      removeNotification(loadingId);
       recordingRef.current = false;
       exportAbortRef.current = false;
+      const mapped = mapErrorToNotification(err);
+      notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
       setError(err?.message || "Failed to export video");
       setStage("error");
     }
@@ -420,6 +443,8 @@ const VideoExportPage = () => {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
+    notifySuccess("Download started", "Your video download has begun. Check your browser downloads.", { duration: 4000 });
+    setTimeout(() => URL.revokeObjectURL(videoUrlRef.current), 1000);
   };
 
   const openPreview = () => {

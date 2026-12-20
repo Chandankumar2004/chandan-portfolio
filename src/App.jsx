@@ -12,6 +12,7 @@ const PreviewPage = lazy(() => import("./pages/PreviewPage"));
 const VideoExportPage = lazy(() => import("./pages/VideoExportPage"));
 const GiftPage = lazy(() => import("./pages/GiftPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const LabLayout = lazy(() => import("./components/lab/LabLayout"));
 
 const RouteFallback = () => (
   <div className='flex min-h-screen items-center justify-center bg-primary'>
@@ -67,13 +68,15 @@ const App = () => (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path='/' element={<HomePage />} />
-        <Route path='/lab' element={<CreativeLab />} />
-        <Route path='/lab/checkout' element={<LabCheckout />} />
-        <Route path='/lab/return' element={<LabReturn />} />
-        <Route path='/lab/preview/:slug' element={<PreviewPage />} />
-        <Route path='/lab/export-video/:orderId' element={<VideoExportPage />} />
-        <Route path='/lab/gift/:token' element={<GiftPage />} />
-        <Route path='/lab/:slug' element={<ProductDetails />} />
+        <Route element={<LabLayout />}>
+          <Route path='/lab' element={<CreativeLab />} />
+          <Route path='/lab/checkout' element={<LabCheckout />} />
+          <Route path='/lab/return' element={<LabReturn />} />
+          <Route path='/lab/preview/:slug' element={<PreviewPage />} />
+          <Route path='/lab/export-video/:orderId' element={<VideoExportPage />} />
+          <Route path='/lab/gift/:token' element={<GiftPage />} />
+          <Route path='/lab/:slug' element={<ProductDetails />} />
+        </Route>
         <Route path='/legal/:slug' element={<LegalPage />} />
         <Route path='*' element={<NotFound />} />
       </Routes>

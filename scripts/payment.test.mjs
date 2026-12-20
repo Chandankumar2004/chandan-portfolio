@@ -416,7 +416,7 @@ test("checkout handler rejects tampered prices, unsafe fields, unavailable and m
     mockReq({ ...base, idempotencyKey: "handler-opt01", purchaseOption: "invalid_option" })
   );
   assert.equal(invalidOption.statusCode, 400);
-  assert.equal(invalidOption.json().error.code, "VALIDATION");
+  assert.equal(invalidOption.json().error.code, "VALIDATION_OPTION_INVALID");
 
   const missing = await invoke(
     checkoutHandler,
@@ -593,4 +593,73 @@ test("checkout handler: disabled payments does not initialize Cashfree or create
     process.env.LAB_PAYMENT_MODE = previousMode;
     process.env.LAB_PAYMENTS_ENABLED = previousEnabled;
   }
+});
+
+import { validateCheckoutBody } from "../api/_lib/paymentHttp.js";
+
+const invokeValidator = (body) => {
+  try {
+    validateCheckoutBody(body);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, code: e.code, message: e.message };
+  }
+};
+
+test("validateCheckoutBody: missing customer name throws VALIDATION_NAME_MISSING", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerEmail: "test@example.com", idempotencyKey: "key1-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_NAME_MISSING");
+});
+
+test("validateCheckoutBody: missing email throws VALIDATION_EMAIL_MISSING", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", idempotencyKey: "key2-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_EMAIL_MISSING");
+});
+
+test("validateCheckoutBody: invalid email throws VALIDATION_EMAIL_INVALID", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "not-an-email", idempotencyKey: "key3-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_EMAIL_INVALID");
+});
+
+test("validateCheckoutBody: missing product throws VALIDATION_PRODUCT_INVALID", () => {
+  const r = invokeValidator({ customerName: "Test User", customerEmail: "test@example.com", idempotencyKey: "key4-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_PRODUCT_INVALID");
+});
+
+test("validateCheckoutBody: invalid purchase option throws VALIDATION_OPTION_INVALID", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "test@example.com", idempotencyKey: "key5-valid-id", purchaseOption: "invalid_option" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_OPTION_INVALID");
+});
+
+test("validateCheckoutBody: phone with only spaces/hyphens is rejected as invalid", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "test@example.com", customerPhone: "  -  -  ", idempotencyKey: "key6-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_PHONE_INVALID");
+});
+
+test("validateCheckoutBody: valid phone with spaces and hyphens is accepted", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "test@example.com", customerPhone: "+91 98765-43210", idempotencyKey: "key7-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, true);
+});
+
+test("validateCheckoutBody: missing phone in mock mode is allowed", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "test@example.com", idempotencyKey: "key8-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, true);
+});
+
+test("validateCheckoutBody: phone too short is rejected", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "test@example.com", customerPhone: "12345", idempotencyKey: "key9-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_PHONE_INVALID");
+});
+
+test("validateCheckoutBody: phone with letters is rejected", () => {
+  const r = invokeValidator({ productId: "eternal-rose", customerName: "Test User", customerEmail: "test@example.com", customerPhone: "abc1234567", idempotencyKey: "key11-valid-id", purchaseOption: "share_gift" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "VALIDATION_PHONE_INVALID");
 });

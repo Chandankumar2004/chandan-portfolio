@@ -45,37 +45,49 @@ import {
   statusCopy,
 } from "../lab/lib/returnPresentation";
 import { styles } from "../styles";
+import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
+import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
 const MAX_POLL_ATTEMPTS = 12;
 const POLL_INTERVAL_MS = 3000;
 
-const postVerify = async (orderId, accessToken, purchaseProof) => {
+const postVerify = async (orderId, accessToken, purchaseProof, notifyError, notifySuccess, notifyLoading, removeNotification) => {
+  const loadingId = notifyLoading("Verifying payment", "Confirming your purchase on the server…");
   const response = await fetch("/api/lab/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ orderId, accessToken, purchaseProof: purchaseProof || undefined }),
   });
   const data = await response.json().catch(() => null);
+  removeNotification(loadingId);
   if (!response.ok) {
+    const mapped = mapErrorToNotification({ code: data?.error?.code || "", message: data?.error?.message || "Verification failed." });
+    notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
     const error = new Error(data?.error?.message || "Verification service is unavailable.");
     error.code = data?.error?.code || "";
     throw error;
   }
+  notifySuccess("Payment verified", "Your payment has been confirmed. Your purchase is unlocked.", { duration: 4000 });
   return data;
 };
 
-const postRecover = async (orderId, recoveryProof) => {
+const postRecover = async (orderId, recoveryProof, notifyError, notifySuccess, notifyLoading, removeNotification) => {
+  const loadingId = notifyLoading("Recovering purchase", "Restoring your purchase access…");
   const response = await fetch("/api/lab/recover", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ orderId, recoveryProof }),
   });
   const data = await response.json().catch(() => null);
+  removeNotification(loadingId);
   if (!response.ok) {
+    const mapped = mapErrorToNotification({ code: data?.error?.code || "", message: data?.error?.message || "Recovery failed." });
+    notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
     const error = new Error(data?.error?.message || "Recovery service is unavailable.");
     error.code = data?.error?.code || "";
     throw error;
   }
+  notifySuccess("Purchase recovered", "Your purchase access has been restored.", { duration: 4000 });
   return data;
 };
 
@@ -556,6 +568,7 @@ const IncompletePanel = ({
 };
 
 const LabReturn = () => {
+  const { error: notifyError, success: notifySuccess, loading: notifyLoading, remove: removeNotification } = useNotifications();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const orderId = searchParams.get("order_id") || "";
@@ -591,17 +604,17 @@ const LabReturn = () => {
 
   const verifyOnce = useCallback(async () => {
     const accessToken = loadLocalOrderAccess(orderId);
-    const result = await postVerify(orderId, accessToken, loadPurchaseProof(orderId));
+    const result = await postVerify(orderId, accessToken, loadPurchaseProof(orderId), notifyError, notifySuccess, notifyLoading, removeNotification);
     setOrder(result);
     setPhase(result.status);
     return result;
-  }, [orderId]);
+  }, [orderId, notifyError, notifySuccess, removeNotification]);
 
   const recoverOnce = useCallback(async () => {
     const stored = loadRecoveryProof(orderId);
     if (!stored) return null;
     try {
-      const recovered = await postRecover(orderId, stored);
+      const recovered = await postRecover(orderId, stored, notifyError, notifySuccess, notifyLoading, removeNotification);
       savePurchaseProof(orderId, recovered.purchaseProof);
       if (recovered.shareProof) {
         saveShareProof(orderId, recovered.shareProof);
@@ -613,7 +626,7 @@ const LabReturn = () => {
       recoverySucceededRef.current = false;
       return null;
     }
-  }, [orderId, updateShareProof]);
+  }, [orderId, notifyError, notifySuccess, removeNotification, updateShareProof]);
 
   const step = useCallback(async () => {
     try {
@@ -665,8 +678,9 @@ const LabReturn = () => {
     if (!code || recovering) return;
     setRecovering(true);
     setRecoveryError("");
+    const loadingId = notifyLoading("Recovering purchase", "Verifying your recovery code…");
     try {
-      const recovered = await postRecover(orderId, code);
+      const recovered = await postRecover(orderId, code, notifyError, notifySuccess, notifyLoading, removeNotification);
       savePurchaseProof(orderId, recovered.purchaseProof);
       saveRecoveryProof(orderId, code);
       setStoredRecoveryProof(code);
@@ -680,6 +694,7 @@ const LabReturn = () => {
       autoDownloadStartedRef.current = false;
       setRefreshKey((value) => value + 1);
     } catch (recoverError) {
+      removeNotification(loadingId);
       setRecoveryError(recoverError.message || "Recovery code was not accepted.");
     } finally {
       setRecovering(false);
@@ -745,9 +760,11 @@ const LabReturn = () => {
     };
   }, [orderId, step, refreshKey]);
 
+  const isOrderVerified = Boolean(order && order.verified);
+
   useEffect(() => {
     const needsShareProof =
-      order?.verified && order?.purchaseOption === "share_gift" && !shareProofRef.current && !!loadRecoveryProof(orderId);
+      isOrderVerified && order && order.purchaseOption === "share_gift" && !shareProofRef.current && !!loadRecoveryProof(orderId);
     if (!needsShareProof) return;
     let cancelled = false;
     (async () => {
@@ -758,7 +775,7 @@ const LabReturn = () => {
     return () => {
       cancelled = true;
     };
-  }, [order?.verified, order?.purchaseOption, shareProof, orderId, recoverOnce, updateShareProof]);
+  }, [isOrderVerified, order, shareProof, orderId, recoverOnce, updateShareProof]);
 
   useEffect(() => {
     const isGift = order?.verified && order?.purchaseOption === "share_gift" && !!shareProof;
@@ -780,7 +797,11 @@ const LabReturn = () => {
         const data = await response.json().catch(() => null);
         if (cancelled) return;
         if (response.ok && data?.valid) setGiftDetails(data);
-        else setGiftError(data?.error?.message || "This gift link could not be verified.");
+        else {
+          const msg = data?.error?.message || "This gift link could not be verified.";
+          setGiftError(msg);
+          notifyError("Gift link invalid", msg, { action: "Dismiss", duration: 8000 });
+        }
       } catch {
         if (!cancelled) setGiftError("Failed to verify this gift link.");
       } finally {
@@ -790,19 +811,25 @@ const LabReturn = () => {
     return () => {
       cancelled = true;
     };
-  }, [order?.verified, order?.purchaseOption, shareProof]);
+  }, [isOrderVerified, order, shareProof, orderId, recoverOnce, updateShareProof]);
 
   const runDownload = useCallback(async () => {
+    const loadingId = notifyLoading("Preparing download", "Issuing a secure download token…");
     setDownloadState("preparing");
     setDownloadError("");
     try {
       await requestDownload({ kind: "paid", orderId, accessToken: loadLocalOrderAccess(orderId), purchaseProof: loadPurchaseProof(orderId) || undefined });
+      removeNotification(loadingId);
       setDownloadState("initiated");
+      notifySuccess("Download started", "Your file download has begun. Check your browser downloads.", { duration: 4000 });
     } catch (error) {
+      removeNotification(loadingId);
+      const mapped = mapErrorToNotification(error);
+      notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
       setDownloadError(error.message);
       setDownloadState("error");
     }
-  }, [orderId]);
+  }, [orderId, notifyError, notifySuccess, removeNotification]);
 
   useEffect(() => {
     if (order?.verified && order?.purchaseOption === "download_source" && !autoDownloadStartedRef.current) {
@@ -825,8 +852,10 @@ const LabReturn = () => {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+      notifySuccess("Link copied", "The gift link has been copied to your clipboard.", { duration: 3000 });
     } catch {
       setCopied(false);
+      notifyError("Copy failed", "Could not copy the gift link. Please try again.", { action: "Retry", duration: 6000 });
     }
   };
 

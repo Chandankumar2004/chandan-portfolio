@@ -4,6 +4,9 @@ import { assertMethod, readJsonBody, sendError, sendJson, validateCheckoutBody }
 import { assertRateLimit } from "../_lib/rateLimit.js";
 import { resolvePaymentConfig } from "../_lib/paymentConfig.js";
 
+const sanitizePhone = (phone) => String(phone || "").replace(/[\s-]/g, "");
+const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
+
 export default async function handler(req, res) {
   try {
     assertMethod(req, "POST");
@@ -26,6 +29,22 @@ export default async function handler(req, res) {
         },
       });
       return;
+    }
+
+    // Cashfree requires a valid customer phone. Validate server-side before
+    // contacting the payment provider so customers get a controlled 400
+    // response instead of a provider error.
+    if (paymentConfig.paymentMode === "cashfree") {
+      const customerPhone = sanitizePhone(input.customer?.phone);
+      if (!customerPhone || !PHONE_PATTERN.test(customerPhone)) {
+        sendJson(res, 400, {
+          error: {
+            code: "VALIDATION_PHONE_MISSING",
+            message: "A valid mobile number is required for checkout.",
+          },
+        });
+        return;
+      }
     }
 
     const service = createCreativeLabPaymentService(process.env);

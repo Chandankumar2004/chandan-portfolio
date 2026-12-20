@@ -1,5 +1,13 @@
 export const PAYMENT_ERROR_STATUS = {
   VALIDATION: 400,
+  VALIDATION_NAME_MISSING: 400,
+  VALIDATION_NAME_TOO_LONG: 400,
+  VALIDATION_EMAIL_MISSING: 400,
+  VALIDATION_EMAIL_INVALID: 400,
+  VALIDATION_PHONE_MISSING: 400,
+  VALIDATION_PHONE_INVALID: 400,
+  VALIDATION_PRODUCT_INVALID: 400,
+  VALIDATION_OPTION_INVALID: 400,
   PRICE_MISMATCH: 400,
   FREE_PRODUCT: 400,
   PRODUCT_NOT_AVAILABLE: 400,
@@ -16,12 +24,26 @@ export const PAYMENT_ERROR_STATUS = {
   TOKEN_EXPIRED: 401,
   CONFIG: 500,
   UPSTREAM: 502,
+  NETWORK_FAILURE: 502,
+  SERVICE_UNAVAILABLE: 502,
   TIMEOUT: 504,
+  PAYMENT_CANCELLED: 400,
+  PAYMENT_DECLINED: 400,
+  PAYMENT_PENDING: 400,
+  PAYMENT_VERIFICATION_FAILED: 400,
   UNSUPPORTED: 400,
 };
 
 const SAFE_MESSAGES = {
   VALIDATION: "The request is invalid.",
+  VALIDATION_NAME_MISSING: "Your name is required.",
+  VALIDATION_NAME_TOO_LONG: "Name is too long.",
+  VALIDATION_EMAIL_MISSING: "Your email is required.",
+  VALIDATION_EMAIL_INVALID: "Invalid email address.",
+  VALIDATION_PHONE_MISSING: "A mobile number is required for checkout.",
+  VALIDATION_PHONE_INVALID: "Invalid mobile number format.",
+  VALIDATION_PRODUCT_INVALID: "Invalid product.",
+  VALIDATION_OPTION_INVALID: "Invalid purchase option.",
   PRICE_MISMATCH: "The submitted amount does not match the catalogue price.",
   FREE_PRODUCT: "Free products do not use paid checkout.",
   PRODUCT_NOT_AVAILABLE: "This product is not available for purchase.",
@@ -40,6 +62,12 @@ const SAFE_MESSAGES = {
   UPSTREAM: "Payment service is unavailable.",
   TIMEOUT: "Payment provider timed out.",
   UNSUPPORTED: "This payment operation is not supported in the current mode.",
+  PAYMENT_CANCELLED: "Your payment was cancelled.",
+  PAYMENT_DECLINED: "Your payment was declined.",
+  PAYMENT_PENDING: "Your payment is still being processed.",
+  PAYMENT_VERIFICATION_FAILED: "Your payment could not be verified.",
+  NETWORK_FAILURE: "Network connection failed.",
+  SERVICE_UNAVAILABLE: "Service is temporarily unavailable.",
 };
 
 export class PaymentError extends Error {
