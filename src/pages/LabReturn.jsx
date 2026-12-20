@@ -53,13 +53,18 @@ const POLL_INTERVAL_MS = 3000;
 
 const postVerify = async (orderId, accessToken, purchaseProof, notifyError, notifySuccess, notifyLoading, removeNotification) => {
   const loadingId = notifyLoading("Verifying payment", "Confirming your purchase on the server…");
-  const response = await fetch("/api/lab/verify", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId, accessToken, purchaseProof: purchaseProof || undefined }),
-  });
-  const data = await response.json().catch(() => null);
-  removeNotification(loadingId);
+  let response;
+  let data;
+  try {
+    response = await fetch("/api/lab/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, accessToken, purchaseProof: purchaseProof || undefined }),
+    });
+    data = await response.json().catch(() => null);
+  } finally {
+    removeNotification(loadingId);
+  }
   if (!response.ok) {
     const mapped = mapErrorToNotification({ code: data?.error?.code || "", message: data?.error?.message || "Verification failed." });
     notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
@@ -73,13 +78,18 @@ const postVerify = async (orderId, accessToken, purchaseProof, notifyError, noti
 
 const postRecover = async (orderId, recoveryProof, notifyError, notifySuccess, notifyLoading, removeNotification) => {
   const loadingId = notifyLoading("Recovering purchase", "Restoring your purchase access…");
-  const response = await fetch("/api/lab/recover", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId, recoveryProof }),
-  });
-  const data = await response.json().catch(() => null);
-  removeNotification(loadingId);
+  let response;
+  let data;
+  try {
+    response = await fetch("/api/lab/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, recoveryProof }),
+    });
+    data = await response.json().catch(() => null);
+  } finally {
+    removeNotification(loadingId);
+  }
   if (!response.ok) {
     const mapped = mapErrorToNotification({ code: data?.error?.code || "", message: data?.error?.message || "Recovery failed." });
     notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
@@ -697,6 +707,7 @@ const LabReturn = () => {
       removeNotification(loadingId);
       setRecoveryError(recoverError.message || "Recovery code was not accepted.");
     } finally {
+      removeNotification(loadingId);
       setRecovering(false);
     }
   };

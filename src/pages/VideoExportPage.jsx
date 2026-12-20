@@ -363,12 +363,13 @@ const VideoExportPage = () => {
     recordingStartRef.current = Date.now();
 
     const loadingId = notifyLoading("Preparing animation", "Getting the preview ready for export…");
+    let progressId = null;
 
     try {
       if (!(await waitForPreviewReady())) throw new Error("Preview did not finish loading. Please reload and try again.");
 
       removeNotification(loadingId);
-      const progressId = notifyProgress("Rendering video", "Your personalized cinematic video is being rendered locally…");
+      progressId = notifyProgress("Rendering video", "Your personalized cinematic video is being rendered locally…");
 
       postPreviewCustomization(previewFrameRef.current, sessionRef.current, {
         recipientName: personalization.recipientName || "",
@@ -414,12 +415,16 @@ const VideoExportPage = () => {
       notifySuccess("Video export completed", "Your personalized video is ready to download.", { duration: 4000 });
     } catch (err) {
       removeNotification(loadingId);
+      if (progressId) removeNotification(progressId);
       recordingRef.current = false;
       exportAbortRef.current = false;
       const mapped = mapErrorToNotification(err);
       notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
       setError(err?.message || "Failed to export video");
       setStage("error");
+    } finally {
+      removeNotification(loadingId);
+      if (progressId) removeNotification(progressId);
     }
   };
 

@@ -20,6 +20,13 @@ test("vercel.json CSP script-src contains wasm-unsafe-eval", () => {
   assert.match(scriptSrc, /'wasm-unsafe-eval'/);
 });
 
+test("vercel.json CSP allows the exact Google AdSense traffic-quality script origin", () => {
+  const scriptSrc = cspValue.match(/script-src[^;]*/)[0];
+  const scriptSrcElem = cspValue.match(/script-src-elem[^;]*/)[0];
+  assert.match(scriptSrc, /https:\/\/ep2\.adtrafficquality\.google(?:\s|$)/);
+  assert.match(scriptSrcElem, /https:\/\/ep2\.adtrafficquality\.google(?:\s|$)/);
+});
+
 test("vercel.json CSP does not contain general unsafe-eval", () => {
   assert.doesNotMatch(cspValue, /'unsafe-eval'/);
 });

@@ -9,7 +9,12 @@ import {
   FaXmark,
 } from "react-icons/fa6";
 
-import { NOTIFICATION_TYPE, STATUS_COLORS } from "./notificationTypes.js";
+import {
+  getNotificationStyle,
+  normalizeNotificationType,
+  NOTIFICATION_TYPE,
+  STATUS_COLORS,
+} from "./notificationTypes.js";
 
 const ICON_MAP = {
   [NOTIFICATION_TYPE.SUCCESS]: FaCircleCheck,
@@ -20,14 +25,22 @@ const ICON_MAP = {
   [NOTIFICATION_TYPE.PROGRESS]: FaCircleNotch,
 };
 
-const DEFAULT_COLORS = STATUS_COLORS[NOTIFICATION_TYPE.INFO];
-
 const NotificationItem = ({
   notification,
   onDismiss,
+  styleRegistry = STATUS_COLORS,
 }) => {
-  const { type, title, body, action, permanent, dismissible, duration } = notification;
-  const colors = STATUS_COLORS[type] || DEFAULT_COLORS;
+  const safeNotification = notification && typeof notification === "object" ? notification : {};
+  const type = normalizeNotificationType(safeNotification.type);
+  const {
+    title = "Notification",
+    body = "",
+    action = null,
+    permanent = false,
+    dismissible = true,
+    duration = null,
+  } = safeNotification;
+  const colors = getNotificationStyle(type, styleRegistry);
   const Icon = ICON_MAP[type] || FaCircleInfo;
   const [isVisible, setIsVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -37,8 +50,8 @@ const NotificationItem = ({
   }, []);
 
   const handleDismiss = useCallback(() => {
-    onDismiss(notification.id);
-  }, [onDismiss, notification.id]);
+    onDismiss?.(safeNotification.id);
+  }, [onDismiss, safeNotification.id]);
 
   const handleMouseEnter = useCallback(() => setHovered(true), []);
   const handleMouseLeave = useCallback(() => setHovered(false), []);

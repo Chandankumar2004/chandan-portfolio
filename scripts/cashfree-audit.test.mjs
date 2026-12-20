@@ -429,7 +429,7 @@ test("Cashfree fail-closed when credentials missing or invalid", () => {
   );
 });
 
-test("LAB_PAYMENTS_ENABLED=true prevents all mock and free-payment bypasses", () => {
+test("payment configuration prevents mock bypasses and fails closed when payments are disabled", () => {
   // Mock mode with payments enabled fails in production
   assert.throws(
     () => resolvePaymentConfig({
@@ -455,21 +455,23 @@ test("LAB_PAYMENTS_ENABLED=true prevents all mock and free-payment bypasses", ()
     (e) => e.code === "CONFIG" && e.message.includes("Mock payments are disabled")
   );
   
-  // Free access (payments disabled) fails in production
-  assert.throws(
-    () => resolvePaymentConfig({
-      LAB_PAYMENT_MODE: "cashfree",
-      LAB_PAYMENTS_ENABLED: "false",
-      NODE_ENV: "production",
-      VERCEL_ENV: "production",
-      CASHFREE_ENV: "production",
-      CASHFREE_CLIENT_ID: "TEST_ID",
-      CASHFREE_CLIENT_SECRET: "secret",
-      PURCHASE_PROOF_SECRET: "test-secret-0123456789012345",
-      SITE_ORIGIN: "https://example.com",
-    }),
-    (e) => e.code === "CONFIG" && e.message.includes("Payments must be enabled in production")
-  );
+  // Production payments may be intentionally disabled. Configuration remains
+  // fail-closed without requiring Cashfree credentials so checkout can return
+  // the controlled PAYMENTS_DISABLED response before initializing Cashfree.
+  const disabledProductionConfig = resolvePaymentConfig({
+    LAB_PAYMENT_MODE: "cashfree",
+    LAB_PAYMENTS_ENABLED: "false",
+    NODE_ENV: "production",
+    VERCEL_ENV: "production",
+    PURCHASE_PROOF_SECRET: "test-secret-0123456789012345",
+    SITE_ORIGIN: "https://example.com",
+  });
+  assert.deepEqual(disabledProductionConfig, {
+    isProduction: true,
+    paymentsEnabled: false,
+    paymentMode: "cashfree",
+    cashfreeEnv: "sandbox",
+  });
   
   // Free access works in development (explicit mode respected; paid products
   // remain locked unless allowlisted as local test products).

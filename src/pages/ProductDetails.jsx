@@ -361,7 +361,7 @@ const ProductDetails = () => {
           return;
         }
         removeNotification(loadingId);
-        notifyLoading("Opening payment", "Connecting to secure Cashfree checkout…");
+        const paymentLoadingId = notifyLoading("Opening payment", "Connecting to secure Cashfree checkout…");
         try {
           const result = await launchCashfree(data.checkout?.paymentSessionId, data.sdkMode);
           if (!result?.redirect) {
@@ -369,6 +369,8 @@ const ProductDetails = () => {
           }
         } catch (launchError) {
           notifyError("Payment window failed", launchError?.message || "Could not open the secure payment window. Please try again.", { action: "Retry", duration: 8000 });
+        } finally {
+          removeNotification(paymentLoadingId);
         }
         return;
       }
@@ -413,6 +415,7 @@ const ProductDetails = () => {
       const mapped = mapErrorToNotification(error);
       notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
     } finally {
+      removeNotification(loadingId);
       setBusyOption(null);
     }
   };
