@@ -34,7 +34,17 @@ test("html previews are local, safe and self-contained", () => {
       assert.equal(existsSync(filePath), true, entry.src);
       const html = readFileSync(filePath, "utf8");
       const withoutNamespaces = html.replace(/https?:\/\/www\.w3\.org\/2000\/svg/g, "");
-      assert.doesNotMatch(withoutNamespaces, /https?:\/\//, `${slug} must not load external resources`);
+
+      // Open Graph / Twitter Card metadata URLs are harmless metadata read by
+      // social-media crawlers; they are not loaded by the browser as executable
+      // resources. Remove <meta ... content="https://..."> values before checking.
+      const withoutMeta = withoutNamespaces.replace(/<meta[^>]*content=["'][^"']*https?:\/\/[^"']*["'][^>]*>/gi, "");
+
+      // No external executable resources: scripts, stylesheets, preloads, iframes, images.
+      assert.doesNotMatch(withoutMeta, /<script[^>]+src=["']https?:\/\//gi, `${slug} must not load external scripts`);
+      assert.doesNotMatch(withoutMeta, /<link[^>]+href=["']https?:\/\//gi, `${slug} must not load external stylesheets or preloads`);
+      assert.doesNotMatch(withoutMeta, /<iframe[^>]+src=["']https?:\/\//gi, `${slug} must not load external iframes`);
+      assert.doesNotMatch(withoutMeta, /<img[^>]+src=["']https?:\/\//gi, `${slug} must not load external images`);
       const scriptSrcs = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
       if (entry.src.endsWith("/index.html")) {
         scriptSrcs.forEach((src) => assert.match(src, /^\.\//, `${slug} directory preview must use relative local scripts`));

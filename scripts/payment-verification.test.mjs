@@ -353,6 +353,30 @@ test("duplicate and replayed webhook events are tracked locally; out-of-order ev
   assert.equal(outOfOrder.body.status, "verified");
 });
 
+test("concurrent signed webhook deliveries report a local duplicate without suppressing gateway truth", async () => {
+  const tracker = createInMemoryEventTracker();
+  let verificationCalls = 0;
+  const handler = makeWebhook({
+    tracker,
+    service: {
+      async verify() {
+        verificationCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return { status: "verified", verified: true, downloadEligible: true };
+      },
+    },
+  });
+  const event = createMockWebhookEvent({ secret: "webhook-test-secret", orderId: "CL-20261209-TESTORDER1" });
+  const [first, second] = await Promise.all([
+    handler({ rawBody: event.rawBody, headers: event.headers }),
+    handler({ rawBody: event.rawBody, headers: event.headers }),
+  ]);
+  assert.deepEqual([first.body.duplicate, second.body.duplicate], [false, true]);
+  assert.equal(first.body.verified, true);
+  assert.equal(second.body.verified, true);
+  assert.equal(verificationCalls, 2, "duplicate delivery still performs authoritative read-only gateway verification");
+});
+
 test("webhook returns 502 when gateway verification is unavailable so the provider retries", async () => {
   const handler = makeWebhook({ service: makeCashfreeService({ order: paidOrderData(), failOn: "order" }) });
   const event = createMockWebhookEvent({ secret: "webhook-test-secret", orderId: "CL-20261209-TESTORDER1" });

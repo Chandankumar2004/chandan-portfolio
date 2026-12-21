@@ -1,7 +1,6 @@
 import { createCashfreeWebhookHandler, createInMemoryEventTracker } from "../_lib/cashfreeWebhook.js";
 import { createCreativeLabVerificationService } from "../_lib/creativeLabPayments.js";
 import { assertMockAllowed, resolvePaymentConfig } from "../_lib/paymentConfig.js";
-import { isProductionEnv } from "../_lib/localStorage.js";
 import { PaymentError } from "../_lib/paymentErrors.js";
 import { assertMethod, readRawBody, sendError, sendJson } from "../_lib/paymentHttp.js";
 import { assertRateLimit } from "../_lib/rateLimit.js";
@@ -50,7 +49,10 @@ export default async function handler(req, res) {
     const webhookHandler = createCashfreeWebhookHandler({
       secrets: webhookSecrets,
       verificationService,
-      ...(isProductionEnv(env) ? {} : { eventTracker: getEventTracker() }),
+      // Best-effort duplicate reporting within a warm function instance. The
+      // tracker is deliberately not treated as durable idempotency: separate
+      // serverless instances can still receive the same event independently.
+      eventTracker: getEventTracker(),
     });
     const rawBody = await readRawBody(req, MAX_WEBHOOK_BODY_BYTES);
     const result = await webhookHandler({ rawBody, headers: req.headers });

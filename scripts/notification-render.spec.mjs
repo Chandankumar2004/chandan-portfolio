@@ -15,7 +15,7 @@ const harnessPlugin = {
     viteServer.middlewares.use("/notification-render-harness", (_request, response) => {
       response.statusCode = 200;
       response.setHeader("Content-Type", "text/html; charset=utf-8");
-      response.end(`<!doctype html><html><body><div id="root"></div><script type="module" src="/scripts/fixtures/notification-render-harness.jsx"></script></body></html>`);
+      response.end(`<!doctype html><html><body><div id="root"></div><script type="module">import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => (type) => type; window.__vite_plugin_react_preamble_installed__ = true;</script><script type="module" src="/scripts/fixtures/notification-render-harness.jsx"></script></body></html>`);
     });
   },
 };

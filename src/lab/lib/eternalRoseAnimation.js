@@ -210,6 +210,9 @@ export class EternalRoseAnimation {
     this.lastStamp = performance.now();
     this.lastHudT = -1;
 
+    // Export state
+    this.exporting = false;
+
     // Scene objects
     this.roseGroup = null;
     this.petals = [];
@@ -638,6 +641,36 @@ export class EternalRoseAnimation {
     this.camera.add(this.hud);
   }
 
+  resizeHudTexture() {
+    const aspect = this.camera.aspect || 1;
+    let targetW;
+    let targetH;
+    if (aspect >= 1) {
+      targetW = 1280;
+      targetH = Math.min(1280, Math.max(360, Math.round(1280 / aspect)));
+    } else {
+      targetH = 1600;
+      targetW = Math.min(1600, Math.max(360, Math.round(1600 * aspect)));
+    }
+    if (targetW <= 0 || targetH <= 0) {
+      return;
+    }
+    if (this.hudCanvas.width !== targetW || this.hudCanvas.height !== targetH) {
+      if (this.hudTexture) {
+        this.hudTexture.dispose();
+      }
+      this.hudCanvas.width = targetW;
+      this.hudCanvas.height = targetH;
+      this.hudTexture = new THREE.CanvasTexture(this.hudCanvas);
+      this.hudTexture.colorSpace = THREE.SRGBColorSpace;
+      if (this.hud && this.hud.material) {
+        this.hud.material.map = this.hudTexture;
+        this.hud.material.needsUpdate = true;
+      }
+      this.lastHudT = -1;
+    }
+  }
+
   applyPreset(preset) {
     const palette = makePalette(preset);
     for (const geo of this.petalGeometries) colorizePetal(geo, palette);
@@ -878,25 +911,13 @@ export class EternalRoseAnimation {
     const h = this.height;
     this.viewW = w;
     this.viewH = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.syncHudScale();
-    const aspect = this.camera.aspect || 1;
-    let targetW;
-    let targetH;
-    if (aspect >= 1) {
-      targetW = 1280;
-      targetH = Math.min(1280, Math.max(360, Math.round(1280 / aspect)));
-    } else {
-      targetH = 1600;
-      targetW = Math.min(1600, Math.max(360, Math.round(1600 * aspect)));
-    }
-    if (this.hudCanvas.width !== targetW || this.hudCanvas.height !== targetH) {
-      this.hudCanvas.width = targetW;
-      this.hudCanvas.height = targetH;
-      this.lastHudT = -1;
-    }
+    this.resizeHudTexture();
   }
 
   applyTimeline(t) {
@@ -949,11 +970,13 @@ export class EternalRoseAnimation {
     const ck = sampleCamera(t);
     const finaleBlend = smoothstep(17, 21, t);
     const portraitDolly = aspect < 1 ? lerp(1, 1.22, finaleBlend) : 1;
-    const r = ck.r * portraitScale * portraitDolly;
+    const wideFinaleScale = aspect >= 1 ? (aspect >= 1.5 ? 1.32 : 1.18) : 1;
+    const wideDolly = lerp(1, wideFinaleScale, finaleBlend);
+    const r = ck.r * portraitScale * portraitDolly * wideDolly;
     const halfH = r * Math.tan(THREE.MathUtils.degToRad(ck.fov / 2));
     const desiredTop = aspect < 1
       ? Math.min(0.5, Math.max(0.3, this.hudTopBlockBottom + 0.085))
-      : Math.min(0.56, Math.max(0.46, this.hudTopBlockBottom + 0.045));
+      : Math.min(0.7, Math.max(0.58, this.hudTopBlockBottom + 0.06));
     const finaleTargetY = this.BLOOM_TOP_Y - (0.5 - desiredTop) * 2 * halfH;
     const blendedTy = lerp(ck.ty, finaleTargetY - 0.12, finaleBlend);
     const target = new THREE.Vector3(0, 0.12 + blendedTy, 0);
@@ -978,7 +1001,9 @@ export class EternalRoseAnimation {
   }
 
   tick(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
     if (this.playing) this.simTime += dt;
+    if (!Number.isFinite(this.simTime)) this.simTime = 0;
     const t = this.simTime % DURATION;
     this.applyTimeline(t);
     if (Math.abs(t - this.lastHudT) > 0.033 || this.lastHudT < 0) {
@@ -1000,6 +1025,18 @@ export class EternalRoseAnimation {
     this.playing = playing;
   }
 
+  startExport() {
+    this.exporting = true;
+  }
+
+  stopExport() {
+    this.exporting = false;
+  }
+
+  isExporting() {
+    return this.exporting;
+  }
+
   getTime() {
     return this.simTime % DURATION;
   }
@@ -1019,6 +1056,11 @@ export class EternalRoseAnimation {
   }
 
   dispose() {
+    this.stopExport();
+    if (this.hudTexture) {
+      this.hudTexture.dispose();
+      this.hudTexture = null;
+    }
     this.renderer.dispose();
     this.scene.traverse((obj) => {
       if (obj.geometry) obj.geometry.dispose();
@@ -1057,7 +1099,7 @@ export const detectMimeType = () => {
 // Falls back to MediaRecorder if WebCodecs is not available.
 // ============================================================================
 
-const WEBCODECS_TIMESCALE = 90000;
+export const WEBCODECS_TIMESCALE = 90000;
 
 const writeUint32 = (view, offset, value) => view.setUint32(offset, value, false);
 const writeUint16 = (view, offset, value) => view.setUint16(offset, value, false);
@@ -1099,13 +1141,19 @@ const annexbToAvccNals = (data) => {
     }
     const nalEnd = next === -1 ? n : next;
     const nalData = data.slice(start, nalEnd);
-    const nalType = (nalData[0] >>> 1) & 0x1f;
-    nals.push({ data: nalData, nalType });
-    start = next;
+    if (nalData.byteLength > 0) {
+      const nalType = nalData[0] & 0x1f;
+      nals.push({ data: nalData, nalType });
+    }
+    start = next === -1 ? -1 : findStartCode(next);
   }
   return nals;
 };
 
+// Retained only as an audit reference for files generated by the previous
+// MediaRecorder-era implementation. Production exports use the deterministic
+// muxer below.
+// eslint-disable-next-line no-unused-vars
 class Mp4Muxer {
   constructor(width, height, timescale, fps) {
     this.width = width;
@@ -1578,7 +1626,234 @@ class Mp4Muxer {
   }
 }
 
-export const exportVideoWebCodecs = async (personalization, format, onProgress, width, height) => {
+const concatBinary = (...parts) => {
+  const values = parts.flat().filter(Boolean);
+  const output = new Uint8Array(values.reduce((total, part) => total + part.byteLength, 0));
+  let offset = 0;
+  for (const part of values) {
+    output.set(part, offset);
+    offset += part.byteLength;
+  }
+  return output;
+};
+
+const uintBytes = (value, length = 4) => {
+  const output = new Uint8Array(length);
+  let remaining = BigInt(value);
+  for (let index = length - 1; index >= 0; index -= 1) {
+    output[index] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return output;
+};
+
+const textBytes = (value) => new TextEncoder().encode(value);
+
+// The original hand-written muxer is kept above for compatibility with earlier
+// audit references. This implementation is the production path: it writes
+// correctly-sized ISO BMFF boxes and uses one deterministic sample per frame.
+class DeterministicMp4Muxer {
+  constructor(width, height, timescale, fps) {
+    this.width = width;
+    this.height = height;
+    this.timescale = timescale;
+    this.fps = fps;
+    this.samples = [];
+    this.sps = null;
+    this.pps = null;
+  }
+
+  addSample(data, timestamp, isKeyFrame) {
+    const nals = annexbToAvccNals(data);
+    if (isKeyFrame && (!this.sps || !this.pps)) {
+      for (const nal of nals) {
+        if (nal.nalType === 7 && !this.sps) this.sps = nal.data;
+        if (nal.nalType === 8 && !this.pps) this.pps = nal.data;
+      }
+    }
+    const sampleData = concatBinary(nals.map((nal) => concatBinary(uintBytes(nal.data.length), nal.data)));
+    this.samples.push({ data: sampleData, timestamp, isKeyFrame, size: sampleData.byteLength });
+  }
+
+  buildAvcC() {
+    if (!this.sps || !this.pps) throw new Error("H.264 encoder did not provide SPS/PPS configuration NAL units.");
+    return mp4Box("avcC", concatBinary(
+      new Uint8Array([1, this.sps[1], this.sps[2], this.sps[3], 0xff, 0xe1]),
+      uintBytes(this.sps.byteLength, 2),
+      this.sps,
+      new Uint8Array([1]),
+      uintBytes(this.pps.byteLength, 2),
+      this.pps
+    ));
+  }
+
+  buildSampleDescription() {
+    const visual = new Uint8Array(78);
+    const view = new DataView(visual.buffer);
+    view.setUint16(6, 1, false);
+    view.setUint16(24, this.width, false);
+    view.setUint16(26, this.height, false);
+    view.setUint32(28, 0x00480000, false);
+    view.setUint32(32, 0x00480000, false);
+    view.setUint16(40, 1, false);
+    const compressor = textBytes("Eternal Rose H.264").slice(0, 31);
+    visual[42] = compressor.byteLength;
+    visual.set(compressor, 43);
+    view.setUint16(74, 0x0018, false);
+    view.setUint16(76, 0xffff, false);
+    const avc1 = mp4Box("avc1", concatBinary(visual, this.buildAvcC()));
+    return mp4FullBox("stsd", 0, 0, concatBinary(uintBytes(1), avc1));
+  }
+
+  mux() {
+    if (this.samples.length === 0) throw new Error("No encoded H.264 samples were produced.");
+    const frameDuration = Math.round(this.timescale / this.fps);
+    const duration = this.samples.length * frameDuration;
+
+    const ftyp = mp4Box("ftyp", concatBinary(textBytes("isom"), uintBytes(0x200), textBytes("isomiso2avc1mp41")));
+    const mdat = mp4Box("mdat", concatBinary(this.samples.map((sample) => sample.data)));
+    const firstSampleOffset = ftyp.byteLength + 8;
+    let runningOffset = firstSampleOffset;
+    const offsets = this.samples.map((sample) => {
+      const value = runningOffset;
+      runningOffset += sample.size;
+      return value;
+    });
+
+    const stts = mp4FullBox("stts", 0, 0, concatBinary(uintBytes(1), uintBytes(this.samples.length), uintBytes(frameDuration)));
+    const stsc = mp4FullBox("stsc", 0, 0, concatBinary(uintBytes(1), uintBytes(1), uintBytes(1), uintBytes(1)));
+    const stsz = mp4FullBox("stsz", 0, 0, concatBinary(uintBytes(0), uintBytes(this.samples.length), this.samples.map((sample) => uintBytes(sample.size))));
+    const stco = mp4FullBox("stco", 0, 0, concatBinary(uintBytes(offsets.length), offsets.map((offset) => uintBytes(offset))));
+    const keyFrames = this.samples.map((sample, index) => sample.isKeyFrame ? index + 1 : 0).filter(Boolean);
+    const stss = mp4FullBox("stss", 0, 0, concatBinary(uintBytes(keyFrames.length), keyFrames.map((index) => uintBytes(index))));
+    const stbl = mp4Box("stbl", concatBinary(this.buildSampleDescription(), stts, stss, stsc, stsz, stco));
+
+    const vmhd = mp4FullBox("vmhd", 0, 1, new Uint8Array(8));
+    const url = mp4FullBox("url ", 0, 1, new Uint8Array());
+    const dref = mp4FullBox("dref", 0, 0, concatBinary(uintBytes(1), url));
+    const minf = mp4Box("minf", concatBinary(vmhd, mp4Box("dinf", dref), stbl));
+
+    const mdhdPayload = new Uint8Array(20);
+    const mdhdView = new DataView(mdhdPayload.buffer);
+    mdhdView.setUint32(8, this.timescale, false);
+    mdhdView.setUint32(12, duration, false);
+    mdhdView.setUint16(16, 0x55c4, false);
+    const mdhd = mp4FullBox("mdhd", 0, 0, mdhdPayload);
+    const hdlr = mp4FullBox("hdlr", 0, 0, concatBinary(uintBytes(0), textBytes("vide"), new Uint8Array(12), textBytes("VideoHandler\0")));
+    const mdia = mp4Box("mdia", concatBinary(mdhd, hdlr, minf));
+
+    const tkhdPayload = new Uint8Array(80);
+    const tkhdView = new DataView(tkhdPayload.buffer);
+    tkhdView.setUint32(8, 1, false);
+    tkhdView.setUint32(16, duration, false);
+    tkhdView.setUint32(36, 0x00010000, false);
+    tkhdView.setUint32(52, 0x00010000, false);
+    tkhdView.setUint32(68, 0x40000000, false);
+    tkhdView.setUint32(72, this.width << 16, false);
+    tkhdView.setUint32(76, this.height << 16, false);
+    const trak = mp4Box("trak", concatBinary(mp4FullBox("tkhd", 0, 7, tkhdPayload), mdia));
+
+    const mvhdPayload = new Uint8Array(96);
+    const mvhdView = new DataView(mvhdPayload.buffer);
+    mvhdView.setUint32(8, this.timescale, false);
+    mvhdView.setUint32(12, duration, false);
+    mvhdView.setUint32(16, 0x00010000, false);
+    mvhdView.setUint16(20, 0x0100, false);
+    mvhdView.setUint32(32, 0x00010000, false);
+    mvhdView.setUint32(48, 0x00010000, false);
+    mvhdView.setUint32(64, 0x40000000, false);
+    mvhdView.setUint32(92, 2, false);
+    const moov = mp4Box("moov", concatBinary(mp4FullBox("mvhd", 0, 0, mvhdPayload), trak));
+    return concatBinary(ftyp, mdat, moov);
+  }
+}
+
+const ebmlId = (hex) => {
+  const normalized = hex.length % 2 ? `0${hex}` : hex;
+  return new Uint8Array(normalized.match(/../g).map((byte) => Number.parseInt(byte, 16)));
+};
+
+const ebmlSize = (size) => {
+  const value = BigInt(size);
+  for (let length = 1; length <= 8; length += 1) {
+    const max = (1n << BigInt(7 * length)) - 2n;
+    if (value <= max) {
+      const output = uintBytes(value, length);
+      output[0] |= 1 << (8 - length);
+      return output;
+    }
+  }
+  throw new Error("WebM element is too large.");
+};
+
+const ebmlElement = (id, payload) => concatBinary(ebmlId(id), ebmlSize(payload.byteLength), payload);
+const ebmlUnsigned = (id, value, length) => ebmlElement(id, uintBytes(value, length));
+const ebmlString = (id, value) => ebmlElement(id, textBytes(value));
+const ebmlFloat64 = (id, value) => {
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setFloat64(0, value, false);
+  return ebmlElement(id, bytes);
+};
+
+class DeterministicWebMMuxer {
+  constructor(width, height, fps, codecId) {
+    this.width = width;
+    this.height = height;
+    this.fps = fps;
+    this.codecId = codecId;
+    this.samples = [];
+  }
+
+  addSample(data, timestampUs, isKeyFrame) {
+    this.samples.push({ data, timestampUs, isKeyFrame });
+  }
+
+  mux() {
+    if (this.samples.length === 0) throw new Error("No encoded WebM samples were produced.");
+    const durationMs = this.samples.length * (1000 / this.fps);
+    const header = ebmlElement("1A45DFA3", concatBinary(
+      ebmlUnsigned("4286", 1, 1), ebmlUnsigned("42F7", 1, 1), ebmlUnsigned("42F2", 4, 1),
+      ebmlUnsigned("42F3", 8, 1), ebmlString("4282", "webm"), ebmlUnsigned("4287", 4, 1), ebmlUnsigned("4285", 2, 1)
+    ));
+    const info = ebmlElement("1549A966", concatBinary(
+      ebmlUnsigned("2AD7B1", 1000000, 3), ebmlFloat64("4489", durationMs),
+      ebmlString("4D80", "Creative Lab"), ebmlString("5741", "Creative Lab WebCodecs")
+    ));
+    const video = ebmlElement("E0", concatBinary(
+      ebmlUnsigned("B0", this.width, this.width > 255 ? 2 : 1),
+      ebmlUnsigned("BA", this.height, this.height > 255 ? 2 : 1)
+    ));
+    const track = ebmlElement("AE", concatBinary(
+      ebmlUnsigned("D7", 1, 1), ebmlUnsigned("73C5", 1, 1), ebmlUnsigned("83", 1, 1),
+      ebmlString("86", this.codecId), ebmlUnsigned("23E383", Math.round(1e9 / this.fps), 4), video
+    ));
+    const tracks = ebmlElement("1654AE6B", track);
+    const blocks = this.samples.map((sample) => {
+      const relativeMs = Math.round(sample.timestampUs / 1000);
+      if (relativeMs > 32767) throw new Error("WebM cluster timecode exceeded the signed 16-bit range.");
+      const blockHeader = new Uint8Array([0x81, (relativeMs >> 8) & 0xff, relativeMs & 0xff, sample.isKeyFrame ? 0x80 : 0]);
+      return ebmlElement("A3", concatBinary(blockHeader, sample.data));
+    });
+    const cluster = ebmlElement("1F43B675", concatBinary(ebmlUnsigned("E7", 0, 1), blocks));
+    return concatBinary(header, ebmlElement("18538067", concatBinary(info, tracks, cluster)));
+  }
+}
+
+export const resolveExportBitrate = (width, height) => width * height >= 1000000 ? 15000000 : 8000000;
+
+const flushEncoderWithTimeout = (encoder, label, timeoutMs = 60000) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => {
+    const error = new Error(`${label} encoder stopped responding while draining queued frames.`);
+    error.code = "ENCODER_STALLED";
+    reject(error);
+  }, timeoutMs);
+  encoder.flush().then(
+    (value) => { clearTimeout(timer); resolve(value); },
+    (error) => { clearTimeout(timer); reject(error); }
+  );
+});
+
+export const exportVideoWebCodecs = async (personalization, format, onProgress, width, height, options = {}) => {
   if (!window.VideoEncoder) {
     throw new Error("VideoEncoder not available");
   }
@@ -1589,24 +1864,27 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
   const totalFrames = DURATION * fps;
   const preset = personalization.preset || { base: "#7a0e26", tip: "#f03a5e" };
 
-  // Detect codec availability: H.264 (MP4) is required for WebCodecs path.
-  // If H.264 is not supported, throw so exportVideo() falls through to
-  // MediaRecorder, which natively produces WebM (VP9/VP8) container output.
-  let h264Supported = false;
+  const bitrate = resolveExportBitrate(targetWidth, targetHeight);
+  let encoderConfig = null;
   try {
     const probe = await window.VideoEncoder.isConfigSupported({
-      codec: "avc1.42E01E",
+      codec: "avc1.42E028",
       width: targetWidth,
       height: targetHeight,
-      bitrate: 6000000,
+      bitrate,
+      framerate: fps,
+      latencyMode: "realtime",
+      hardwareAcceleration: "prefer-software",
       avc: { format: "annexb" },
     });
-    h264Supported = Boolean(probe?.supported);
+    if (probe?.supported) encoderConfig = probe.config;
   } catch {
-    // H.264 probe failed; WebCodecs path cannot proceed.
+    // The controlled unsupported-codec error below is shown to the customer.
   }
-  if (!h264Supported) {
-    throw new Error("H.264 not supported via WebCodecs; falling back to MediaRecorder for WebM output.");
+  if (!encoderConfig) {
+    const error = new Error(`Deterministic H.264 encoding is not supported at ${targetWidth}×${targetHeight} in this browser.`);
+    error.code = "UNSUPPORTED_CODEC";
+    throw error;
   }
   const animation = new EternalRoseAnimation({
     width: targetWidth,
@@ -1615,6 +1893,7 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
     showWatermark: false,
     preset,
   });
+  animation.startExport();
 
   animation.seek(0);
   animation.canvas.style.display = "block";
@@ -1630,7 +1909,7 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
   // Force initial render
   animation.renderer.render(animation.scene, animation.camera);
 
-  const muxer = new Mp4Muxer(targetWidth, targetHeight, WEBCODECS_TIMESCALE, fps);
+  const muxer = new DeterministicMp4Muxer(targetWidth, targetHeight, WEBCODECS_TIMESCALE, fps);
   const encodedChunks = [];
   let frameIndex = 0;
   let encodingComplete = false;
@@ -1641,10 +1920,9 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
     try {
       encoder = new window.VideoEncoder({
         output: (chunk) => {
-          encodedChunks.push({ data: new Uint8Array(chunk.data.byteLength), type: chunk.type, timestamp: chunk.timestamp });
-          const copy = new Uint8Array(chunk.data.byteLength);
-          copy.set(chunk.data);
-          encodedChunks[encodedChunks.length - 1].data = copy;
+          const copy = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(copy);
+          encodedChunks.push({ data: copy, type: chunk.type, timestamp: chunk.timestamp });
         },
         error: (e) => {
           if (!encodingComplete) {
@@ -1655,13 +1933,7 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
         },
       });
 
-      encoder.configure({
-        codec: "avc1.42E01E",
-        width: targetWidth,
-        height: targetHeight,
-        bitrate: 6000000,
-        avc: { format: "annexb" },
-      });
+      encoder.configure(encoderConfig);
     } catch (e) {
       animation.dispose();
       reject(new Error(`VideoEncoder configuration failed: ${e.message}`));
@@ -1669,10 +1941,19 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
     }
 
     const renderFrame = async () => {
+      if (options.signal?.aborted) {
+        encodingComplete = true;
+        try { encoder.close(); } catch { /* already closed */ }
+        animation.dispose();
+        const error = new Error("Video export was cancelled.");
+        error.code = "EXPORT_CANCELLED";
+        reject(error);
+        return;
+      }
       if (encodingComplete || frameIndex >= totalFrames) {
         encodingComplete = true;
         try {
-          await encoder.flush();
+          await flushEncoderWithTimeout(encoder, "H.264");
         } catch (flushErr) {
           animation.dispose();
           reject(new Error(`VideoEncoder flush failed: ${flushErr.message}`));
@@ -1682,28 +1963,43 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
           encoder.close();
         } catch { /* ignore close errors */ }
 
-        // Build MP4 samples from encoded chunks
+        if (encodedChunks.length !== totalFrames) {
+          animation.dispose();
+          reject(new Error(`Encoder returned ${encodedChunks.length} frames; expected ${totalFrames}. Export was not saved.`));
+          return;
+        }
+        let previousTimestamp = -1;
         for (let i = 0; i < encodedChunks.length; i++) {
           const chunk = encodedChunks[i];
+          const expectedTimestamp = Math.round(i * 1000000 / fps);
+          if (chunk.timestamp <= previousTimestamp || Math.abs(chunk.timestamp - expectedTimestamp) > 1) {
+            animation.dispose();
+            reject(new Error("H.264 encoder returned reordered or unexpected presentation timestamps. Export was not saved."));
+            return;
+          }
+          previousTimestamp = chunk.timestamp;
           const isKeyFrame = chunk.type === "key";
-          const mp4Timestamp = Math.round((chunk.timestamp / 1000) * (WEBCODECS_TIMESCALE / 1000));
+          const mp4Timestamp = Math.round(chunk.timestamp * WEBCODECS_TIMESCALE / 1000000);
           muxer.addSample(chunk.data, mp4Timestamp, isKeyFrame);
         }
 
         try {
           const mp4Data = muxer.mux();
-          const blob = new Blob([mp4Data], { type: "video/mp4;codecs=avc1.42E01E" });
+          const blob = new Blob([mp4Data], { type: "video/mp4;codecs=avc1.42E028" });
           animation.dispose();
           resolve({
             blob,
-            mimeType: "video/mp4;codecs=avc1.42E01E",
+            mimeType: "video/mp4;codecs=avc1.42E028",
             mimeLabel: "MP4 (H.264)",
             extension: "mp4",
             width: targetWidth,
             height: targetHeight,
             frameCount: encodedChunks.length,
             fps,
-            codec: "avc1.42E01E",
+            codec: "avc1.42E028",
+            encodingPath: "webcodecs-h264",
+            durationMs: DURATION * 1000,
+            bitrate,
           });
         } catch (e) {
           animation.dispose();
@@ -1719,15 +2015,18 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
         onProgress((simTime / DURATION) * 100);
       }
 
-      // Backpressure: wait if encoder queue is too large
-      while (encoder.encodeQueueSize > 10) {
-        await new Promise(resolve => setTimeout(resolve, 1));
-      }
+      // Explicitly drain queued work. Some Windows H.264 implementations do
+      // not emit a dequeue event reliably while an offline canvas is feeding
+      // frames, so polling encodeQueueSize can deadlock indefinitely.
+      if (encoder.encodeQueueSize > 8) await flushEncoderWithTimeout(encoder, "H.264");
 
       // Encode the current canvas frame
       try {
-        const frame = new window.VideoFrame(animation.canvas, { timestamp: frameIndex * 1000000 / fps });
-        encoder.encode(frame);
+        const frame = new window.VideoFrame(animation.canvas, {
+          timestamp: Math.round(frameIndex * 1000000 / fps),
+          duration: Math.round(1000000 / fps),
+        });
+        encoder.encode(frame, { keyFrame: frameIndex % (fps * 2) === 0 });
         frame.close();
       } catch (encodeErr) {
         if (!encodingComplete) {
@@ -1738,7 +2037,9 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
       }
 
       frameIndex += 1;
-      requestAnimationFrame(renderFrame);
+      // Yield to the encoder/event loop without tying offline export speed to
+      // display refresh. Presentation timing remains frame-index based.
+      setTimeout(renderFrame, 0);
     };
 
     renderFrame();
@@ -1752,7 +2053,161 @@ export const exportVideoWebCodecs = async (personalization, format, onProgress, 
         animation.dispose();
         reject(new Error("WebCodecs encoding timed out"));
       }
-    }, DURATION * 1000 + 30000);
+    }, 10 * 60 * 1000);
+  });
+};
+
+export const exportVideoWebCodecsWebM = async (personalization, format, onProgress, width, height, preferredCodec = null, options = {}) => {
+  if (!window.VideoEncoder) {
+    const error = new Error("WebCodecs VideoEncoder is not available in this browser.");
+    error.code = "UNSUPPORTED_CODEC";
+    throw error;
+  }
+  const targetWidth = width || 1920;
+  const targetHeight = height || 1080;
+  const fps = 30;
+  const totalFrames = DURATION * fps;
+  const bitrate = resolveExportBitrate(targetWidth, targetHeight);
+  const candidates = [
+    { key: "vp9", codec: "vp09.00.10.08", codecId: "V_VP9", mimeType: "video/webm;codecs=vp9", label: "WebM (VP9)" },
+    { key: "vp8", codec: "vp8", codecId: "V_VP8", mimeType: "video/webm;codecs=vp8", label: "WebM (VP8)" },
+  ].filter((candidate) => !preferredCodec || candidate.key === preferredCodec);
+  let selected = null;
+  for (const candidate of candidates) {
+    try {
+      const probe = await window.VideoEncoder.isConfigSupported({
+        codec: candidate.codec,
+        width: targetWidth,
+        height: targetHeight,
+        bitrate,
+        framerate: fps,
+        latencyMode: "realtime",
+        hardwareAcceleration: "prefer-software",
+      });
+      if (probe?.supported) {
+        selected = { ...candidate, config: probe.config };
+        break;
+      }
+    } catch {
+      // Try the next codec before reporting a controlled unsupported error.
+    }
+  }
+  if (!selected) {
+    const error = new Error(`Deterministic VP9/VP8 encoding is not supported at ${targetWidth}×${targetHeight} in this browser.`);
+    error.code = "UNSUPPORTED_CODEC";
+    throw error;
+  }
+
+  const preset = personalization.preset || { base: "#7a0e26", tip: "#f03a5e" };
+  const animation = new EternalRoseAnimation({ width: targetWidth, height: targetHeight, personalization, showWatermark: false, preset });
+  animation.startExport();
+  animation.seek(0);
+  Object.assign(animation.canvas.style, {
+    display: "block", position: "fixed", left: "0", top: "0",
+    width: `${targetWidth}px`, height: `${targetHeight}px`, zIndex: "-1", pointerEvents: "none",
+  });
+  document.body.appendChild(animation.canvas);
+  animation.renderer.render(animation.scene, animation.camera);
+
+  const muxer = new DeterministicWebMMuxer(targetWidth, targetHeight, fps, selected.codecId);
+  const encodedChunks = [];
+  let frameIndex = 0;
+  let encodingComplete = false;
+
+  return new Promise((resolve, reject) => {
+    let encoder;
+    try {
+      encoder = new window.VideoEncoder({
+        output: (chunk) => {
+          const copy = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(copy);
+          encodedChunks.push({ data: copy, type: chunk.type, timestamp: chunk.timestamp });
+        },
+        error: (error) => {
+          if (encodingComplete) return;
+          encodingComplete = true;
+          animation.dispose();
+          reject(new Error(`VideoEncoder error: ${error.message}`));
+        },
+      });
+      encoder.configure(selected.config);
+    } catch (error) {
+      animation.dispose();
+      reject(new Error(`VideoEncoder configuration failed: ${error.message}`));
+      return;
+    }
+
+    const renderFrame = async () => {
+      if (options.signal?.aborted) {
+        encodingComplete = true;
+        try { encoder.close(); } catch { /* already closed */ }
+        animation.dispose();
+        const error = new Error("Video export was cancelled.");
+        error.code = "EXPORT_CANCELLED";
+        reject(error);
+        return;
+      }
+      if (encodingComplete || frameIndex >= totalFrames) {
+        encodingComplete = true;
+        try {
+          await flushEncoderWithTimeout(encoder, selected.label);
+          encoder.close();
+          if (encodedChunks.length !== totalFrames) {
+            throw new Error(`Encoder returned ${encodedChunks.length} frames; expected ${totalFrames}. Export was not saved.`);
+          }
+          let previousTimestamp = -1;
+          encodedChunks.forEach((chunk, index) => {
+            const expectedTimestamp = Math.round(index * 1000000 / fps);
+            if (chunk.timestamp <= previousTimestamp || Math.abs(chunk.timestamp - expectedTimestamp) > 1) {
+              throw new Error("WebM encoder returned reordered or unexpected presentation timestamps. Export was not saved.");
+            }
+            previousTimestamp = chunk.timestamp;
+            muxer.addSample(chunk.data, chunk.timestamp, chunk.type === "key");
+          });
+          const webmData = muxer.mux();
+          const blob = new Blob([webmData], { type: selected.mimeType });
+          animation.dispose();
+          resolve({
+            blob, mimeType: selected.mimeType, mimeLabel: selected.label, extension: "webm",
+            width: targetWidth, height: targetHeight, frameCount: encodedChunks.length, fps,
+            codec: selected.codec, encodingPath: `webcodecs-${selected.key}`, durationMs: DURATION * 1000, bitrate,
+          });
+        } catch (error) {
+          animation.dispose();
+          reject(new Error(`WebM finalization failed: ${error.message}`));
+        }
+        return;
+      }
+
+      const simTime = frameIndex / fps;
+      animation.seek(simTime);
+      onProgress?.((frameIndex / totalFrames) * 100);
+      if (encoder.encodeQueueSize > 8) await flushEncoderWithTimeout(encoder, selected.label);
+      try {
+        const frame = new window.VideoFrame(animation.canvas, {
+          timestamp: Math.round(frameIndex * 1000000 / fps),
+          duration: Math.round(1000000 / fps),
+        });
+        encoder.encode(frame, { keyFrame: frameIndex % (fps * 2) === 0 });
+        frame.close();
+      } catch (error) {
+        encodingComplete = true;
+        animation.dispose();
+        reject(new Error(`VideoEncoder encode failed: ${error.message}`));
+        return;
+      }
+      frameIndex += 1;
+      setTimeout(renderFrame, 0);
+    };
+
+    renderFrame();
+    void setTimeout(() => {
+      if (encodingComplete) return;
+      encodingComplete = true;
+      try { encoder.close(); } catch { /* already closed */ }
+      animation.dispose();
+      reject(new Error("WebM encoding timed out."));
+    }, 10 * 60 * 1000);
   });
 };
 
@@ -1762,23 +2217,34 @@ export const EXPORT_RESOLUTIONS = {
   portrait: { width: 1080, height: 1920, label: "Portrait Full HD (1080×1920)", aspect: 9 / 16 },
   portrait_hd: { width: 720, height: 1280, label: "Portrait HD (720×1280)", aspect: 9 / 16 },
   square: { width: 1080, height: 1080, label: "Square (1080×1080)", aspect: 1 },
+  square_hd: { width: 720, height: 720, label: "Square HD (720×720)", aspect: 1 },
 };
 
 export const getExportResolution = (format) => EXPORT_RESOLUTIONS[format] || EXPORT_RESOLUTIONS.landscape;
 
-export const exportVideo = async (personalization, format, onProgress, width, height) => {
-  // Try WebCodecs first for deterministic 30 FPS, fall back to MediaRecorder
-  try {
-    return await exportVideoWebCodecs(personalization, format, onProgress, width, height);
-  } catch (webCodecsError) {
-    // Fall back to MediaRecorder path below
+export const exportVideo = async (personalization, format, onProgress, width, height, containerFormat = "mp4", options = {}) => {
+  // ---- MP4 path: WebCodecs H.264 → MP4 muxer (deterministic) ----
+  if (containerFormat === "mp4") {
+    return exportVideoWebCodecs(personalization, format, onProgress, width, height, options);
   }
 
+  // ---- WebM path: MediaRecorder VP9/VP8 → WebM (non-deterministic duration) ----
+  if (containerFormat === "webm") {
+    return exportVideoWebCodecsWebM(personalization, format, onProgress, width, height, options.preferredCodec || null, options);
+  }
+
+  throw new Error(`Unsupported container format: ${containerFormat}`);
+};
+
+// MediaRecorder encoding path (shared by MP4 fallback and WebM)
+// Duration is NOT deterministic — MediaRecorder timestamps by wall-clock time.
+export const exportVideoMediaRecorder = async (personalization, format, onProgress, width, height, mimeType, mimeLabel, extension) => {
   const targetWidth = width || (getExportResolution(format)?.width || 1920);
   const targetHeight = height || (getExportResolution(format)?.height || 1080);
   const preset = personalization.preset || { base: "#7a0e26", tip: "#f03a5e" };
+  const fps = 30;
+  const totalFrames = DURATION * fps;
 
-  // MediaRecorder fallback (used when WebCodecs is unavailable)
   const animation = new EternalRoseAnimation({
     width: targetWidth,
     height: targetHeight,
@@ -1786,34 +2252,9 @@ export const exportVideo = async (personalization, format, onProgress, width, he
     showWatermark: false,
     preset,
   });
+  animation.startExport();
 
-  const fps = 30;
-  const totalFrames = DURATION * fps;
-
-  // Try preferred MIME types in order, with WebM fallback
-  const preferredMimeTypes = [
-    { mime: "video/mp4;codecs=avc1.42E01E", label: "MP4 (H.264)", extension: "mp4" },
-    { mime: "video/mp4", label: "MP4", extension: "mp4" },
-    { mime: "video/webm;codecs=vp9", label: "WebM (VP9)", extension: "webm" },
-    { mime: "video/webm;codecs=vp8", label: "WebM (VP8)", extension: "webm" },
-    { mime: "video/webm", label: "WebM", extension: "webm" },
-  ];
-
-  let selectedMime = null;
-  for (const m of preferredMimeTypes) {
-    if (MediaRecorder.isTypeSupported(m.mime)) {
-      selectedMime = m;
-      break;
-    }
-  }
-  if (!selectedMime) {
-    selectedMime = { mime: "video/webm", label: "WebM", extension: "webm" };
-  }
-
-  // Render initial frame to warm up the renderer and ensure canvas has content
   animation.seek(0);
-
-  // Ensure canvas is in DOM and visible for captureStream
   animation.canvas.style.display = "block";
   animation.canvas.style.position = "fixed";
   animation.canvas.style.left = "0";
@@ -1824,12 +2265,9 @@ export const exportVideo = async (personalization, format, onProgress, width, he
   animation.canvas.style.pointerEvents = "none";
   document.body.appendChild(animation.canvas);
 
-  // Force a layout and render to ensure canvas has content
   animation.renderer.render(animation.scene, animation.camera);
 
   const stream = animation.canvas.captureStream(fps);
-
-  // Verify stream has video track
   const videoTracks = stream.getVideoTracks();
   if (videoTracks.length === 0) {
     animation.dispose();
@@ -1838,15 +2276,14 @@ export const exportVideo = async (personalization, format, onProgress, width, he
 
   let mediaRecorder;
   try {
-    mediaRecorder = new MediaRecorder(stream, { mimeType: selectedMime.mime });
+    mediaRecorder = new MediaRecorder(stream, { mimeType });
   } catch (e) {
     animation.dispose();
-    throw new Error(`MediaRecorder initialization failed for ${selectedMime.mime}: ${e.message}`);
+    throw new Error(`MediaRecorder initialization failed for ${mimeType}: ${e.message}`);
   }
 
   const chunks = [];
   let recordingStopped = false;
-  const recordingStartTime = performance.now();
   let frameIndex = 0;
 
   return new Promise((resolve, reject) => {
@@ -1859,7 +2296,7 @@ export const exportVideo = async (personalization, format, onProgress, width, he
     mediaRecorder.onerror = (e) => {
       if (!recordingStopped) {
         recordingStopped = true;
-        if (rafId.current) cancelAnimationFrame(rafId.current);
+        if (rafId.current) clearTimeout(rafId.current);
         animation.dispose();
         reject(new Error(`MediaRecorder error: ${e.error?.message || 'Unknown error'}`));
       }
@@ -1868,11 +2305,10 @@ export const exportVideo = async (personalization, format, onProgress, width, he
     mediaRecorder.onstop = () => {
       if (recordingStopped) return;
       recordingStopped = true;
-      if (rafId.current) cancelAnimationFrame(rafId.current);
+      if (rafId.current) clearTimeout(rafId.current);
 
-      const blob = new Blob(chunks, { type: selectedMime.mime });
+      const blob = new Blob(chunks, { type: mimeType });
 
-      // Validate blob
       if (blob.size === 0) {
         animation.dispose();
         reject(new Error("Recording produced empty file (0 bytes)"));
@@ -1882,20 +2318,23 @@ export const exportVideo = async (personalization, format, onProgress, width, he
       animation.dispose();
       resolve({
         blob,
-        mimeType: selectedMime.mime,
-        mimeLabel: selectedMime.label,
-        extension: selectedMime.extension,
+        mimeType,
+        mimeLabel,
+        extension,
         width: targetWidth,
         height: targetHeight,
+        frameCount: frameIndex,
+        fps,
+        durationMs: null, // MediaRecorder duration is wall-clock based, not deterministic
       });
     };
 
-    // Start recording - no timeslice, let MediaRecorder collect chunks naturally
     mediaRecorder.start();
 
     let rafId = { current: null };
+    const frameIntervalMs = 1000 / fps;
 
-    const renderFrame = (now) => {
+    const renderFrame = () => {
       if (recordingStopped) {
         if (mediaRecorder.state === "recording") {
           mediaRecorder.stop();
@@ -1914,35 +2353,101 @@ export const exportVideo = async (personalization, format, onProgress, width, he
         return;
       }
 
-      const elapsedMs = now - recordingStartTime;
-      const expectedElapsedMs = (frameIndex / fps) * 1000;
+      const simTime = frameIndex / fps;
+      animation.seek(simTime);
 
-      if (elapsedMs >= expectedElapsedMs) {
-        const simTime = frameIndex / fps;
-        animation.seek(simTime);
-
-        if (onProgress) {
-          onProgress((simTime / DURATION) * 100);
-        }
-
-        frameIndex += 1;
+      if (onProgress) {
+        onProgress((simTime / DURATION) * 100);
       }
 
-      rafId.current = requestAnimationFrame(renderFrame);
+      frameIndex += 1;
+      rafId.current = setTimeout(renderFrame, frameIntervalMs);
     };
 
-    // Start frame rendering loop
-    rafId.current = requestAnimationFrame(renderFrame);
+    rafId.current = setTimeout(renderFrame, 0);
 
-    // Safety timeout - if recording takes too long, force stop
     void setTimeout(() => {
       if (!recordingStopped) {
         recordingStopped = true;
-        if (rafId.current) cancelAnimationFrame(rafId.current);
+        if (rafId.current) clearTimeout(rafId.current);
         if (mediaRecorder.state === "recording") {
           mediaRecorder.stop();
         }
       }
     }, DURATION * 1000 + 30000);
   });
+};
+
+// Browser capability detection for export formats
+export const detectExportCapabilities = async (width = 1920, height = 1080) => {
+  const capabilities = {
+    webcodecs: typeof window.VideoEncoder !== "undefined",
+    canvasCaptureStream: typeof HTMLCanvasElement.prototype.captureStream === "function",
+    mediaRecorder: typeof window.MediaRecorder !== "undefined",
+    mp4: {
+      webcodecsH264: false,
+      mediaRecorder: false,
+    },
+    webm: {
+      vp9: false,
+      vp8: false,
+      generic: false,
+      mediaRecorderVp9: false,
+      mediaRecorderVp8: false,
+    },
+  };
+
+  // Check WebCodecs H.264 support (for deterministic MP4)
+  if (capabilities.webcodecs) {
+    try {
+      const probe = await window.VideoEncoder.isConfigSupported({
+        codec: "avc1.42E028",
+        width,
+        height,
+        bitrate: resolveExportBitrate(width, height),
+        framerate: 30,
+        latencyMode: "realtime",
+        hardwareAcceleration: "prefer-software",
+        avc: { format: "annexb" },
+      });
+      capabilities.mp4.webcodecsH264 = Boolean(probe?.supported);
+    } catch {
+      capabilities.mp4.webcodecsH264 = false;
+    }
+  }
+
+  // Check MediaRecorder MP4 support
+  if (capabilities.mediaRecorder) {
+    capabilities.mp4.mediaRecorder = MediaRecorder.isTypeSupported("video/mp4;codecs=avc1.42E01E") || MediaRecorder.isTypeSupported("video/mp4");
+  }
+
+  if (capabilities.webcodecs) {
+    for (const candidate of [
+      { key: "vp9", codec: "vp09.00.10.08" },
+      { key: "vp8", codec: "vp8" },
+    ]) {
+      try {
+        const probe = await window.VideoEncoder.isConfigSupported({
+          codec: candidate.codec,
+          width,
+          height,
+          bitrate: resolveExportBitrate(width, height),
+          framerate: 30,
+          latencyMode: "realtime",
+          hardwareAcceleration: "prefer-software",
+        });
+        capabilities.webm[candidate.key] = Boolean(probe?.supported);
+      } catch {
+        capabilities.webm[candidate.key] = false;
+      }
+    }
+  }
+
+  if (capabilities.mediaRecorder) {
+    capabilities.webm.mediaRecorderVp9 = MediaRecorder.isTypeSupported("video/webm;codecs=vp9");
+    capabilities.webm.mediaRecorderVp8 = MediaRecorder.isTypeSupported("video/webm;codecs=vp8");
+    capabilities.webm.generic = MediaRecorder.isTypeSupported("video/webm");
+  }
+
+  return capabilities;
 };

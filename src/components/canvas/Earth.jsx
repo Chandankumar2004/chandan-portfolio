@@ -1,18 +1,59 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Preload, useGLTF } from "@react-three/drei";
 
 import CanvasLoader from "../Loader";
 
 const Earth = () => {
-  const earth = useGLTF("./planet/scene.gltf");
+  const earth = useGLTF("/planet/scene.gltf");
+  const scene = useMemo(() => {
+    const clone = earth.scene.clone(true);
+    clone.traverse((object) => {
+      if (!object.geometry?.attributes?.position) return;
+      object.geometry = object.geometry.clone();
+      const positions = [
+        object.geometry.attributes.position,
+        ...(object.geometry.morphAttributes?.position || []),
+      ];
+      for (const position of positions) {
+        for (let index = 0; index < position.count; index += 1) {
+          const x = position.getX(index);
+          const y = position.getY(index);
+          const z = position.getZ(index);
+          if (![x, y, z].every(Number.isFinite)) position.setXYZ(index, 0, 0, 0);
+        }
+        position.needsUpdate = true;
+      }
+      object.geometry.computeBoundingSphere();
+    });
+    return clone;
+  }, [earth.scene]);
+
+  useEffect(() => () => {
+    scene.traverse((object) => object.geometry?.dispose?.());
+  }, [scene]);
 
   return (
-    <primitive object={earth.scene} scale={2.5} position-y={0} rotation-y={0} />
+    <primitive object={scene} scale={2.5} position-y={0} rotation-y={0} />
   );
 };
 
+const supportsWebGL = () => {
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    return Boolean(context);
+  } catch {
+    return false;
+  }
+};
+
 const EarthCanvas = () => {
+  const webglAvailable = useMemo(supportsWebGL, []);
+  if (!webglAvailable) {
+    return <div className="flex h-full items-center justify-center rounded-3xl bg-[#100d25] text-sm text-secondary">3D model unavailable</div>;
+  }
   return (
     <Canvas
       className="pointer-events-none"
@@ -20,7 +61,7 @@ const EarthCanvas = () => {
       shadows
       frameloop='demand'
       dpr={[1, 2]}
-      gl={{ preserveDrawingBuffer: true }}
+      gl={{ preserveDrawingBuffer: false }}
       camera={{
         fov: 45,
         near: 0.1,

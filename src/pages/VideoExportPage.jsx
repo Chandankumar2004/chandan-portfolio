@@ -16,7 +16,7 @@ import { applyNoIndex } from "../lab/lib/seo";
 import catalogueData from "../lab/data/products.json";
 import { getProductBySlug } from "../lab/lib/catalogue";
 import { styles } from "../styles";
-import { exportVideo, getExportResolution, EXPORT_RESOLUTIONS } from "../lab/lib/videoExport";
+import { exportVideo, getExportResolution, EXPORT_RESOLUTIONS, detectExportCapabilities } from "../lab/lib/videoExport";
 import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
 import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
@@ -149,10 +149,12 @@ const ResolutionSelector = ({ selectedFormat, onChange, disabled }) => {
   );
 };
 
-const QualitySelector = ({ onChange, disabled }) => {
+const QualitySelector = ({ selectedQuality, selectedFormat, onChange, disabled }) => {
+  const fullHd = EXPORT_RESOLUTIONS[selectedFormat] || EXPORT_RESOLUTIONS.landscape;
+  const hd = EXPORT_RESOLUTIONS[`${selectedFormat}_hd`] || EXPORT_RESOLUTIONS.landscape_hd;
   const qualities = [
-    { key: "fullhd", label: "Full HD", resolution: "1920×1080", bitrate: "~15 Mbps", recommended: true },
-    { key: "hd", label: "HD", resolution: "1280×720", bitrate: "~8 Mbps", recommended: false },
+    { key: "fullhd", label: "Full HD", resolution: `${fullHd.width}×${fullHd.height}`, bitrate: "~15 Mbps", recommended: true },
+    { key: "hd", label: "HD", resolution: `${hd.width}×${hd.height}`, bitrate: "~8 Mbps", recommended: false },
   ];
 
   return (
@@ -162,7 +164,7 @@ const QualitySelector = ({ onChange, disabled }) => {
         {qualities.map(({ key, label, resolution, bitrate, recommended }) => (
           <OptionCard
             key={key}
-            selected={false}
+            selected={selectedQuality === key}
             onClick={() => !disabled && onChange(key)}
             disabled={disabled}
             className={`min-h-[120px] flex flex-col items-center justify-center p-4 text-center ${recommended ? "border-emerald-400/50 bg-gradient-to-r from-emerald-500/10 to-teal-500/10" : ""}`}
@@ -182,60 +184,87 @@ const QualitySelector = ({ onChange, disabled }) => {
   );
 };
 
-const FormatSelector = () => {
-  const preferredMimeTypes = [
-    { mime: "video/mp4;codecs=avc1.42E01E", label: "MP4 (H.264)", extension: "mp4" },
-    { mime: "video/mp4", label: "MP4", extension: "mp4" },
-    { mime: "video/webm;codecs=vp9", label: "WebM (VP9)", extension: "webm" },
-    { mime: "video/webm;codecs=vp8", label: "WebM (VP8)", extension: "webm" },
-    { mime: "video/webm", label: "WebM", extension: "webm" },
-  ];
+const CodecSelector = ({ selectedCodec, onChange, disabled, capabilities }) => {
+  const mp4Supported = capabilities?.mp4?.webcodecsH264;
+  const webmSupported = capabilities?.webm?.vp9 || capabilities?.webm?.vp8;
 
-  let selectedMime = null;
-  for (const m of preferredMimeTypes) {
-    if (MediaRecorder.isTypeSupported(m.mime)) {
-      selectedMime = m;
-      break;
-    }
-  }
-  if (!selectedMime) {
-    selectedMime = { mime: "video/webm", label: "WebM", extension: "webm" };
-  }
-
-  const isMp4 = selectedMime.extension === "mp4";
-  const isPreferred = selectedMime.mime.includes("avc1.42E01E");
+  const mp4Label = capabilities?.mp4?.webcodecsH264 ? "MP4 (H.264)" : "MP4";
+  const mp4Detail = capabilities?.mp4?.webcodecsH264
+    ? "Genuine H.264 · deterministic 28s"
+    : "Deterministic H.264 is not supported";
+  const webmLabel = capabilities?.webm?.vp9 ? "WebM (VP9)" : capabilities?.webm?.vp8 ? "WebM (VP8)" : "WebM";
+  const webmDetail = capabilities?.webm?.vp9
+    ? "VP9 · deterministic WebCodecs"
+    : capabilities?.webm?.vp8
+    ? "VP8 · deterministic WebCodecs"
+    : "Deterministic WebM is not supported";
 
   return (
     <div className="space-y-3">
-      <label className="block text-xs font-semibold text-secondary uppercase tracking-wider">Format</label>
-      <div className="grid grid-cols-2 gap-3">
-        <div className={`relative min-h-[120px] rounded-2xl border-2 p-4 transition-all duration-200 flex flex-col items-center justify-center ${isMp4 ? "border-[#915EFF] bg-gradient-to-r from-[#915EFF]/20 to-fuchsia-500/20" : "border-white/10 bg-white/5"}`}>
+      <label className="block text-xs font-semibold text-secondary uppercase tracking-wider">Container Format</label>
+      <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Container format">
+        <OptionCard
+          key="mp4"
+          role="radio"
+          aria-checked={selectedCodec === "mp4"}
+          selected={selectedCodec === "mp4"}
+          onClick={() => !disabled && mp4Supported && onChange("mp4")}
+          disabled={disabled || !mp4Supported}
+          className="min-h-[140px] flex flex-col items-center justify-center p-4 text-center"
+        >
           <div className="flex flex-col items-center justify-center gap-2 flex-1 min-h-0 text-center">
-            <div className="px-3 py-1 rounded bg-white/10 text-xs font-mono font-bold text-white">MP4</div>
-            <div className="font-bold text-white">MP4 Container</div>
-            <div className="text-xs text-secondary">{isPreferred ? "H.264 (preferred)" : "VP9 in MP4"}</div>
+            <div className="px-3 py-1.5 rounded bg-white/10 text-xs font-mono font-bold text-white">MP4</div>
+            <div className="font-bold text-white text-lg">{mp4Label}</div>
+            <div className="text-xs text-secondary leading-snug">{mp4Detail}</div>
           </div>
-          {isPreferred && isMp4 && (
-            <span className="absolute bottom-3 right-3 text-emerald-300 text-xs font-bold">✓ Best compatibility</span>
+          {selectedCodec === "mp4" && mp4Supported && (
+            <span className="absolute bottom-3 right-3 text-emerald-300 text-xs font-bold">✓ Selected</span>
           )}
-        </div>
-        <div className={`relative min-h-[120px] rounded-2xl border-2 p-4 transition-all duration-200 flex flex-col items-center justify-center ${!isMp4 ? "border-[#915EFF] bg-gradient-to-r from-[#915EFF]/20 to-fuchsia-500/20" : "border-white/10 bg-white/5"}`}>
+          {!mp4Supported && (
+            <div className="absolute inset-0 flex items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/5 pointer-events-none">
+              <span className="text-xs text-secondary/60">Not supported in this browser</span>
+            </div>
+          )}
+        </OptionCard>
+        <OptionCard
+          key="webm"
+          role="radio"
+          aria-checked={selectedCodec === "webm"}
+          selected={selectedCodec === "webm"}
+          onClick={() => !disabled && webmSupported && onChange("webm")}
+          disabled={disabled || !webmSupported}
+          className="min-h-[140px] flex flex-col items-center justify-center p-4 text-center"
+        >
           <div className="flex flex-col items-center justify-center gap-2 flex-1 min-h-0 text-center">
-            <div className="px-3 py-1 rounded bg-white/10 text-xs font-mono font-bold text-white">WEBM</div>
-            <div className="font-bold text-white">WebM Container</div>
-            <div className="text-xs text-secondary">VP9 / VP8</div>
+            <div className="px-3 py-1.5 rounded bg-white/10 text-xs font-mono font-bold text-white">WEBM</div>
+            <div className="font-bold text-white text-lg">{webmLabel}</div>
+            <div className="text-xs text-secondary leading-snug">{webmDetail}</div>
           </div>
-        </div>
+          {selectedCodec === "webm" && webmSupported && (
+            <span className="absolute bottom-3 right-3 text-emerald-300 text-xs font-bold">✓ Selected</span>
+          )}
+          {!webmSupported && (
+            <div className="absolute inset-0 flex items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/5 pointer-events-none">
+              <span className="text-xs text-secondary/60">Not supported in this browser</span>
+            </div>
+          )}
+        </OptionCard>
       </div>
-      <p className="text-xs text-secondary">
-        Format is selected automatically based on browser support. {isPreferred ? "Your browser supports genuine H.264 MP4." : "Your browser will use WebM (VP9/VP8)."}
+      <p className="text-xs text-secondary leading-relaxed">
+        {mp4Supported && webmSupported
+          ? "Both formats use deterministic WebCodecs encoding. MP4 (H.264) offers the best device compatibility; WebM prefers VP9 with VP8 fallback."
+          : mp4Supported
+          ? "Only MP4 is supported in this browser. WebM is unavailable."
+          : webmSupported
+          ? "Only WebM is supported in this browser. MP4 is unavailable."
+          : "No export format is supported in this browser."}
       </p>
     </div>
   );
 };
 
 const VideoExportPage = () => {
-  const { error: notifyError, success: notifySuccess, loading: notifyLoading, progress: notifyProgress, remove: removeNotification } = useNotifications();
+  const { error: notifyError, success: notifySuccess, loading: notifyLoading, progress: notifyProgress, info: notifyInfo, remove: removeNotification } = useNotifications();
   const { orderId } = useParams();
   const [stage, setStage] = useState("idle");
   const [progress, setProgress] = useState(0);
@@ -243,11 +272,11 @@ const VideoExportPage = () => {
   const [error, setError] = useState(null);
   const [product, setProduct] = useState(null);
   const [personalization, setPersonalization] = useState({});
-  const [mimeType, setMimeType] = useState("");
-  const [mimeLabel, setMimeLabel] = useState("");
-  const [extension, setExtension] = useState("");
   const [selectedFormat, setSelectedFormat] = useState("landscape");
   const [selectedQuality, setSelectedQuality] = useState("fullhd");
+  const [selectedCodec, setSelectedCodec] = useState("mp4");
+  const [supportedCodecs, setSupportedCodecs] = useState(null);
+  const [exportResult, setExportResult] = useState(null);
   const [previewError, setPreviewError] = useState(false);
 
   const previewFrameRef = useRef(null);
@@ -256,7 +285,10 @@ const VideoExportPage = () => {
   const recordingRef = useRef(false);
   const videoUrlRef = useRef(null);
   const exportAbortRef = useRef(false);
+  const exportControllerRef = useRef(null);
   const recordingStartRef = useRef(null);
+  const loadingNotificationRef = useRef(null);
+  const progressNotificationRef = useRef(null);
 
   if (!sessionRef.current) sessionRef.current = createPreviewSessionId();
 
@@ -270,6 +302,8 @@ const VideoExportPage = () => {
         URL.revokeObjectURL(videoUrlRef.current);
         videoUrlRef.current = null;
       }
+      exportControllerRef.current?.abort();
+      exportControllerRef.current = null;
     };
   }, []);
 
@@ -332,6 +366,24 @@ const VideoExportPage = () => {
     fetchOrder();
   }, [orderId]);
 
+  useEffect(() => {
+    let active = true;
+    const checkCapabilities = async () => {
+      const base = getExportResolution(selectedFormat);
+      const selected = selectedQuality === "hd" ? EXPORT_RESOLUTIONS[`${selectedFormat}_hd`] || base : base;
+      const { width, height } = selected;
+      const caps = await detectExportCapabilities(width, height);
+      if (!active) return;
+      setSupportedCodecs(caps);
+      if (caps.mp4?.webcodecsH264) setSelectedCodec("mp4");
+      else if (caps.webm?.vp9 || caps.webm?.vp8) setSelectedCodec("webm");
+    };
+    checkCapabilities().catch(() => {
+      if (active) setSupportedCodecs(null);
+    });
+    return () => { active = false; };
+  }, [selectedFormat, selectedQuality]);
+
   const sendToPreview = useCallback((type, payload) => postPreviewTransport(previewFrameRef.current, sessionRef.current, type, payload), []);
 
   const waitForPreviewReady = async () => {
@@ -344,12 +396,17 @@ const VideoExportPage = () => {
   };
 
   const getExportConfig = () => {
-    const format = selectedFormat;
+    const aspectRatio = selectedFormat;
     const quality = selectedQuality;
-    const { width, height } = getExportResolution(format);
-    const finalWidth = quality === "hd" ? Math.round(width * 0.667) : width;
-    const finalHeight = quality === "hd" ? Math.round(height * 0.667) : height;
-    return { format, width: finalWidth, height: finalHeight };
+    const { width, height } = getExportResolution(aspectRatio);
+    const hdKey = quality === "hd" ? `${aspectRatio}_hd` : null;
+    const hdRes = hdKey ? EXPORT_RESOLUTIONS[hdKey] : null;
+    return {
+      aspectRatio,
+      width: hdRes ? hdRes.width : width,
+      height: hdRes ? hdRes.height : height,
+      containerFormat: selectedCodec,
+    };
   };
 
   const startExport = async () => {
@@ -360,16 +417,20 @@ const VideoExportPage = () => {
     setError(null);
     setPreviewError(false);
     exportAbortRef.current = false;
+    exportControllerRef.current = new AbortController();
     recordingStartRef.current = Date.now();
 
     const loadingId = notifyLoading("Preparing animation", "Getting the preview ready for export…");
     let progressId = null;
+    loadingNotificationRef.current = loadingId;
 
     try {
       if (!(await waitForPreviewReady())) throw new Error("Preview did not finish loading. Please reload and try again.");
 
       removeNotification(loadingId);
+      loadingNotificationRef.current = null;
       progressId = notifyProgress("Rendering video", "Your personalized cinematic video is being rendered locally…");
+      progressNotificationRef.current = progressId;
 
       postPreviewCustomization(previewFrameRef.current, sessionRef.current, {
         recipientName: personalization.recipientName || "",
@@ -381,7 +442,7 @@ const VideoExportPage = () => {
       sendToPreview("ETERNAL_ROSE_SEEK", { time: 0 });
       await new Promise((resolve) => setTimeout(resolve, 250));
 
-      const { width, height } = getExportConfig();
+      const { width, height, containerFormat } = getExportConfig();
 
       const result = await exportVideo(
         { ...personalization, format: selectedFormat },
@@ -393,21 +454,23 @@ const VideoExportPage = () => {
           }
         },
         width,
-        height
+        height,
+        containerFormat,
+        { signal: exportControllerRef.current.signal }
       );
 
       if (exportAbortRef.current) {
         removeNotification(progressId);
+        progressNotificationRef.current = null;
         return;
       }
 
       removeNotification(progressId);
+      progressNotificationRef.current = null;
       recordingRef.current = false;
       sendToPreview("ETERNAL_ROSE_PAUSE");
       setVideoBlob(result.blob);
-      setMimeType(result.mimeType);
-      setMimeLabel(result.mimeLabel);
-      setExtension(result.extension);
+      setExportResult(result);
       const url = URL.createObjectURL(result.blob);
       videoUrlRef.current = url;
       setProgress(100);
@@ -415,34 +478,53 @@ const VideoExportPage = () => {
       notifySuccess("Video export completed", "Your personalized video is ready to download.", { duration: 4000 });
     } catch (err) {
       removeNotification(loadingId);
-      if (progressId) removeNotification(progressId);
+      loadingNotificationRef.current = null;
+      if (progressId) {
+        removeNotification(progressId);
+        progressNotificationRef.current = null;
+      }
       recordingRef.current = false;
-      exportAbortRef.current = false;
+      if (err?.code === "EXPORT_CANCELLED" || exportAbortRef.current) return;
       const mapped = mapErrorToNotification(err);
       notifyError(mapped.title, mapped.body, { action: mapped.action, duration: mapped.duration, permanent: mapped.permanent });
       setError(err?.message || "Failed to export video");
       setStage("error");
     } finally {
+      exportControllerRef.current = null;
       removeNotification(loadingId);
-      if (progressId) removeNotification(progressId);
+      loadingNotificationRef.current = null;
+      if (progressId) {
+        removeNotification(progressId);
+        progressNotificationRef.current = null;
+      }
     }
   };
 
   const cancelExport = () => {
     exportAbortRef.current = true;
+    exportControllerRef.current?.abort();
     recordingRef.current = false;
     sendToPreview("ETERNAL_ROSE_PAUSE");
     setStage("idle");
     setProgress(0);
     progressRef.current = 0;
     recordingStartRef.current = null;
+    if (loadingNotificationRef.current) {
+      removeNotification(loadingNotificationRef.current);
+      loadingNotificationRef.current = null;
+    }
+    if (progressNotificationRef.current) {
+      removeNotification(progressNotificationRef.current);
+      progressNotificationRef.current = null;
+    }
+    notifyInfo("Export cancelled", "Video export was cancelled by you.", { duration: 4000 });
   };
 
   const downloadVideo = () => {
     if (!videoBlob || !videoUrlRef.current) return;
     const anchor = document.createElement("a");
     anchor.href = videoUrlRef.current;
-    const ext = extension || (mimeType.includes("mp4") ? "mp4" : "webm");
+    const ext = selectedCodec === "mp4" ? "mp4" : "webm";
     const safeRecipient = String(personalization.recipientName || "gift").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gift";
     anchor.download = `eternal-rose-${safeRecipient}.${ext}`;
     document.body.appendChild(anchor);
@@ -460,6 +542,7 @@ const VideoExportPage = () => {
   const retryExport = () => {
     setStage("idle");
     setVideoBlob(null);
+    setExportResult(null);
     setProgress(0);
     setError(null);
     if (videoUrlRef.current) {
@@ -492,10 +575,18 @@ const VideoExportPage = () => {
   const iframeSrc = getPreviewIframeSrc(product.slug, { record: "1", watermark: "0" });
   const { width, height } = getExportConfig();
   const aspectRatioClass = selectedFormat === "portrait" ? "aspect-[9/16]" : selectedFormat === "square" ? "aspect-square" : "aspect-video";
-  const isMp4 = extension === "mp4" || mimeType.includes("mp4");
-  const formatLabel = mimeLabel || (isMp4 ? "MP4" : "WebM");
+  const isMp4 = selectedCodec === "mp4";
+  const formatLabel = isMp4 ? "MP4" : "WebM";
   const formatIcon = isMp4 ? "MP4" : "WEBM";
-  const isPreferredCodec = isMp4 && mimeType.includes("avc1.42E01E");
+  const selectedCodecSupported = isMp4
+    ? Boolean(supportedCodecs?.mp4?.webcodecsH264)
+    : Boolean(supportedCodecs?.webm?.vp9 || supportedCodecs?.webm?.vp8);
+  const selectedCodecLabel = isMp4
+    ? "H.264"
+    : supportedCodecs?.webm?.vp9 ? "VP9" : supportedCodecs?.webm?.vp8 ? "VP8" : "Unavailable";
+  const actualCodecLabel = exportResult?.codec?.startsWith("avc1")
+    ? "H.264"
+    : exportResult?.codec?.startsWith("vp09") ? "VP9" : exportResult?.codec?.toUpperCase?.() || selectedCodecLabel;
   const elapsed = recordingStartRef.current ? Date.now() - recordingStartRef.current : 0;
   const estimatedRemaining = stage === "recording" ? estimateRemaining(progress, RECORD_DURATION_MS) : null;
 
@@ -588,27 +679,32 @@ const VideoExportPage = () => {
                   <FaSliders size={18} className="text-[#915EFF]" aria-hidden="true" />
                   Export Settings
                 </h3>
-                <div className="mt-5 grid gap-6 sm:grid-cols-2">
+                <div className="mt-5 animate-fade-in space-y-6">
                   <ResolutionSelector
                     selectedFormat={selectedFormat}
                     onChange={setSelectedFormat}
                     disabled={stage !== "idle"}
                   />
                   <QualitySelector
+                    selectedQuality={selectedQuality}
+                    selectedFormat={selectedFormat}
                     onChange={setSelectedQuality}
                     disabled={stage !== "idle"}
                   />
                 </div>
-                <FormatSelector
+                <CodecSelector
+                  selectedCodec={selectedCodec}
+                  onChange={setSelectedCodec}
                   disabled={stage !== "idle"}
+                  capabilities={supportedCodecs}
                 />
               </Card>
             )}
 
             <div className={`mt-5 animate-fade-in ${stage === "idle" ? "" : "hidden"}`}>
-              <PrimaryButton onClick={startExport} icon={FaVideo} aria-label="Start video export">
+              <PrimaryButton onClick={startExport} disabled={!selectedCodecSupported} icon={FaVideo} aria-label="Start video export">
                 <FaVideo size={22} aria-hidden="true" />
-                <span>Create My Video</span>
+                <span>Create My {isMp4 ? "MP4" : "WebM"} Video</span>
                 <span className="hidden sm:inline">({width}×{height} · {formatDuration(RECORD_DURATION_MS)})</span>
               </PrimaryButton>
             </div>
@@ -632,10 +728,10 @@ const VideoExportPage = () => {
                         <span className="text-white/80">{formatBytes(videoBlob.size)}</span>
                         <span className="text-white/50 mx-1">·</span>
                         <span className="text-white/80">30 FPS</span>
-                        {isPreferredCodec && (
+                        {exportResult?.encodingPath && (
                           <>
                             <span className="text-white/50 mx-1">·</span>
-                            <Badge color="preferred">Genuine H.264</Badge>
+                            <Badge color="preferred">{actualCodecLabel} · deterministic</Badge>
                           </>
                         )}
                       </p>
@@ -719,14 +815,21 @@ const VideoExportPage = () => {
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-white/5 text-white/80">
                       {formatIcon}
                     </span>
-                    <span>{mimeLabel || (isMp4 ? (isPreferredCodec ? "MP4 (H.264)" : "MP4") : "WebM")}</span>
-                    {isPreferredCodec && <Badge color="preferred">Preferred</Badge>}
-                    {!isPreferredCodec && isMp4 && <Badge color="amber">VP9</Badge>}
+                    <span>{formatLabel} ({selectedCodecLabel})</span>
+                    {selectedCodecSupported && <Badge color="preferred">Deterministic</Badge>}
                   </dd>
                 </div>
                 <div className='flex items-center justify-between py-2 border-b border-white/5'>
                   <dt className='text-secondary'>Framerate</dt>
                   <dd className='font-semibold text-white'>30 FPS</dd>
+                </div>
+                <div className='flex items-center justify-between py-2 border-b border-white/5'>
+                  <dt className='text-secondary'>Target bitrate</dt>
+                  <dd className='font-semibold text-white'>{selectedQuality === "fullhd" ? "15 Mbps" : "8 Mbps"}</dd>
+                </div>
+                <div className='flex items-center justify-between py-2 border-b border-white/5'>
+                  <dt className='text-secondary'>Audio</dt>
+                  <dd className='font-semibold text-white'>Not included</dd>
                 </div>
                 <div className='flex items-center justify-between py-2 border-b border-white/5'>
                   <dt className='text-secondary'>Watermark</dt>
@@ -752,7 +855,7 @@ const VideoExportPage = () => {
                   <li className='flex items-start gap-2'><FaCheck size={14} className='shrink-0 text-emerald-300' /> Full 28-second animation, start to finish</li>
                   <li className='flex items-start gap-2'><FaCheck size={14} className='shrink-0 text-emerald-300' /> Your names and message included</li>
                   <li className='flex items-start gap-2'><FaCheck size={14} className='shrink-0 text-emerald-300' /> No watermark on purchased exports</li>
-                  <li className='flex items-start gap-2'><FaCheck size={14} className='shrink-0 text-emerald-300' /> {mimeLabel || (isPreferredCodec ? "MP4 (H.264)" : "WebM (VP9)")} — plays everywhere</li>
+                  <li className='flex items-start gap-2'><FaCheck size={14} className='shrink-0 text-emerald-300' /> Deterministic {formatLabel} ({selectedCodecLabel}) export</li>
                 </ul>
               </div>
 

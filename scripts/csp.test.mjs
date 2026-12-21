@@ -27,6 +27,13 @@ test("vercel.json CSP allows the exact Google AdSense traffic-quality script ori
   assert.match(scriptSrcElem, /https:\/\/ep2\.adtrafficquality\.google(?:\s|$)/);
 });
 
+test("vercel.json CSP allows only the reported Google AdSense frame origins", () => {
+  const frameSrc = cspValue.match(/frame-src[^;]*/)[0];
+  assert.match(frameSrc, /https:\/\/ep2\.adtrafficquality\.google(?:\s|$)/);
+  assert.match(frameSrc, /https:\/\/www\.google\.com(?:\s|$)/);
+  assert.doesNotMatch(frameSrc, /https?:\/\/\*/);
+});
+
 test("vercel.json CSP does not contain general unsafe-eval", () => {
   assert.doesNotMatch(cspValue, /'unsafe-eval'/);
 });

@@ -17,8 +17,9 @@ test("legal config reflects verified implementation facts", () => {
   assert.equal(LEGAL_CONFIG.paymentProvider, "Cashfree Payments");
   assert.deepEqual(LEGAL_CONFIG.paymentMethodsInCode, ["UPI"]);
   assert.ok(LEGAL_CONFIG.supportEmail.includes("@"));
+  assert.equal(LEGAL_CONFIG.businessName, "Chandan Kumar");
   assert.equal(LEGAL_CONFIG.ownerEmail, "chandan32005c@gmail.com");
-  assert.ok(LEGAL_CONFIG.businessPhone.includes("9304335185"));
+  assert.equal(LEGAL_CONFIG.businessPhone, null);
 });
 
 test("production readiness is blocked until owner-supplied legal fields are completed", () => {

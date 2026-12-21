@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -30,7 +30,9 @@ import { getPreviewIframeSrc } from "../components/lab/previews/registry";
 import { formatPrice, getProductBySlug, getPurchaseOptions, withCategoryLabels } from "../lab/lib/catalogue";
 import {
   createPreviewSessionId,
+  isPreviewCustomizationAck,
   isPreviewProgress,
+  isPreviewReady,
   postPreviewCustomization,
   postPreviewTransport,
 } from "../lab/lib/livePreview";
@@ -155,6 +157,35 @@ const OptionCard = ({ selected, onClick, disabled, children, className = "" }) =
   </button>
 );
 
+const DEFAULT_CUSTOMIZATION = {
+  recipientName: "My Love",
+  senderName: "Chandan",
+  message: "A rose that blooms forever, just like us.",
+  colorPreset: "crimson",
+  format: "landscape",
+};
+
+const loadCustomization = () => {
+  try {
+    const saved = sessionStorage.getItem("cl-customization");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return { ...DEFAULT_CUSTOMIZATION, ...parsed };
+    }
+  } catch {
+    // ignore malformed storage
+  }
+  return { ...DEFAULT_CUSTOMIZATION };
+};
+
+const saveCustomization = (data) => {
+  try {
+    sessionStorage.setItem("cl-customization", JSON.stringify(data));
+  } catch {
+    // ignore storage failures
+  }
+};
+
 const ProductDetails = () => {
   const { error: notifyError, success: notifySuccess, loading: notifyLoading, info: notifyInfo, remove: removeNotification } = useNotifications();
   const { slug } = useParams();
@@ -163,17 +194,12 @@ const ProductDetails = () => {
   const sessionRef = useRef(null);
   if (!sessionRef.current) sessionRef.current = createPreviewSessionId();
   const previewFrameRef = useRef(null);
+  const iframeReadyRef = useRef(false);
   const previewBoxRef = useRef(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [progress, setProgress] = useState({ time: 0, duration: 28, playing: true });
   const [muted, setMuted] = useState(false);
-  const [customization, setCustomization] = useState({
-    recipientName: "My Love",
-    senderName: "Chandan",
-    message: "A rose that blooms forever, just like us.",
-    colorPreset: "crimson",
-    format: "landscape",
-  });
+  const [customization, setCustomization] = useState(loadCustomization);
   const customizationRef = useRef(customization);
   const [showCustomize, setShowCustomize] = useState(false);
   const [showRecover, setShowRecover] = useState(false);
@@ -203,9 +229,24 @@ const ProductDetails = () => {
     return applyProductSeo(product, label);
   }, [product]);
 
+  const sendLatestCustomization = useCallback(() => {
+    if (!iframeReadyRef.current) return false;
+    return postPreviewCustomization(previewFrameRef.current, sessionRef.current, customizationRef.current);
+  }, []);
+
   useEffect(() => {
     const onMessage = (event) => {
-      if (isPreviewProgress(event, sessionRef.current)) {
+      if (isPreviewReady(event, previewFrameRef.current)) {
+        iframeReadyRef.current = true;
+        sendLatestCustomization();
+        postPreviewTransport(previewFrameRef.current, sessionRef.current, "ETERNAL_ROSE_PLAY");
+        return;
+      }
+      if (isPreviewCustomizationAck(event, previewFrameRef.current, sessionRef.current)) {
+        iframeReadyRef.current = true;
+        return;
+      }
+      if (isPreviewProgress(event, sessionRef.current, previewFrameRef.current)) {
         const { time, duration, playing } = event.data.payload || {};
         setProgress({
           time: Number(time) || 0,
@@ -216,7 +257,14 @@ const ProductDetails = () => {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [sendLatestCustomization]);
+
+  // Keep the ref in sync with state so iframe onLoad (and postPreviewCustomization)
+  // always sends the latest accepted personalization, including after a page
+  // reload restores state from sessionStorage.
+  useEffect(() => {
+    customizationRef.current = customization;
+  }, [customization]);
 
   if (!product) {
     return (
@@ -251,7 +299,10 @@ const ProductDetails = () => {
   const applyCustomization = (data) => {
     customizationRef.current = data;
     setCustomization(data);
-    postPreviewCustomization(previewFrameRef.current, sessionRef.current, data);
+    saveCustomization(data);
+    if (iframeReadyRef.current) {
+      postPreviewCustomization(previewFrameRef.current, sessionRef.current, data);
+    }
   };
 
   const togglePlay = () => sendTransport(progress.playing ? "ETERNAL_ROSE_PAUSE" : "ETERNAL_ROSE_PLAY");
@@ -551,8 +602,8 @@ const ProductDetails = () => {
                 className='absolute inset-0 block h-full w-full border-0 bg-[#050816]'
                 onLoad={() => {
                   setPreviewLoaded(true);
-                  postPreviewCustomization(previewFrameRef.current, sessionRef.current, customizationRef.current);
-                  sendTransport("ETERNAL_ROSE_PLAY");
+                  iframeReadyRef.current = false;
+                  postPreviewTransport(previewFrameRef.current, sessionRef.current, "ETERNAL_ROSE_REQUEST_READY");
                 }}
               />
               {!previewLoaded && (
@@ -850,6 +901,13 @@ const ProductDetails = () => {
 const CustomizeModal = ({ product, initialData, requiresRecipient, onClose, onSubmit }) => {
   const [formData, setFormData] = useState(initialData);
   const [error, setError] = useState("");
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
   const colorPresets = product.colors?.presets || {
     crimson: { base: "#7a0e26", tip: "#f03a5e", label: "Crimson" },
     blush: { base: "#c2456b", tip: "#ffb3c8", label: "Blush" },
@@ -886,7 +944,7 @@ const CustomizeModal = ({ product, initialData, requiresRecipient, onClose, onSu
             </div>
             <h2 id="customize-title" className="text-xl font-bold text-white">Customize Your Gift</h2>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition shrink-0" aria-label="Close customize">
+          <button type="button" onClick={onClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#915EFF]" aria-label="Close customize">
             <FaXmark size={18} />
           </button>
         </div>
@@ -941,7 +999,7 @@ const CustomizeModal = ({ product, initialData, requiresRecipient, onClose, onSu
           {error && <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">{error}</p>}
           <div className="pt-1 flex gap-3">
             <GhostButton onClick={onClose} fullWidth={true}>Cancel</GhostButton>
-            <PrimaryButton type="submit" icon={FaCheck} fullWidth={true}>Apply &amp; Preview</PrimaryButton>
+            <PrimaryButton onClick={handleSubmit} icon={FaCheck} fullWidth={true}>Apply &amp; Preview</PrimaryButton>
           </div>
         </form>
         <p className="mt-5 text-center text-xs text-secondary">Changes apply instantly to the cinematic preview above.</p>
@@ -956,6 +1014,13 @@ const RecoverModal = ({ onClose, onNotice, onShareResult }) => {
   const [recoveryCode, setRecoveryCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape" && !busy) onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [busy, onClose]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -1024,7 +1089,7 @@ const RecoverModal = ({ onClose, onNotice, onShareResult }) => {
             </div>
             <h2 id="recover-title" className="text-xl font-bold text-white">Recover Purchase</h2>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition shrink-0" aria-label="Close recovery">
+          <button type="button" onClick={onClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#915EFF]" aria-label="Close recovery">
             <FaXmark size={18} />
           </button>
         </div>

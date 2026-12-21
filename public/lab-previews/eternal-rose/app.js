@@ -25,6 +25,7 @@ let senderName = String(CONFIG.senderName || CONFIG.fromName || "Chandan").slice
 let messageText = String(
   CONFIG.message || CONFIG.headline || (CONFIG.messages && CONFIG.messages[0]) || "A rose that blooms forever, just like us."
 ).slice(0, 220);
+let selectedColorPreset = "crimson";
 const showWatermark = CONFIG.watermark !== false && params.get("watermark") !== "0";
 
 const DURATION = 28;
@@ -541,7 +542,7 @@ const hudCanvas = document.createElement("canvas");
 hudCanvas.width = 1024;
 hudCanvas.height = 576;
 const hudCtx = hudCanvas.getContext("2d");
-const hudTexture = new THREE.CanvasTexture(hudCanvas);
+let hudTexture = new THREE.CanvasTexture(hudCanvas);
 hudTexture.colorSpace = THREE.SRGBColorSpace;
 const hud = new THREE.Mesh(
   new THREE.PlaneGeometry(1, 1),
@@ -891,11 +892,13 @@ const applyTimeline = (t) => {
   // block therefore never overlaps the rose, on desktop or mobile.
   const finaleBlend = smoothstep(17, 21, t);
   const portraitDolly = aspect < 1 ? lerp(1, 1.22, finaleBlend) : 1;
-  const r = ck.r * portraitScale * portraitDolly;
+  const wideFinaleScale = aspect >= 1 ? (aspect >= 1.5 ? 1.32 : 1.18) : 1;
+  const wideDolly = lerp(1, wideFinaleScale, finaleBlend);
+  const r = ck.r * portraitScale * portraitDolly * wideDolly;
   const halfH = r * Math.tan(THREE.MathUtils.degToRad(ck.fov / 2));
   const desiredTop = aspect < 1
     ? Math.min(0.5, Math.max(0.3, hudTopBlockBottom + 0.085))
-    : Math.min(0.56, Math.max(0.46, hudTopBlockBottom + 0.045));
+    : Math.min(0.7, Math.max(0.58, hudTopBlockBottom + 0.06));
   const finaleTargetY = BLOOM_TOP_Y - (0.5 - desiredTop) * 2 * halfH;
   const blendedTy = lerp(ck.ty, finaleTargetY - 0.12, finaleBlend);
   const target = new THREE.Vector3(0, 0.12 + blendedTy, 0);
@@ -952,6 +955,11 @@ const resize = () => {
   if (hudCanvas.width !== targetW || hudCanvas.height !== targetH) {
     hudCanvas.width = targetW;
     hudCanvas.height = targetH;
+    hudTexture.dispose();
+    hudTexture = new THREE.CanvasTexture(hudCanvas);
+    hudTexture.colorSpace = THREE.SRGBColorSpace;
+    hud.material.map = hudTexture;
+    hud.material.needsUpdate = true;
     lastHudT = -1;
   }
 };
@@ -1020,11 +1028,13 @@ window.__ER__ = {
   seek: (t) => { simTime = Math.max(0, Number(t) || 0); },
   getTime: () => simTime % DURATION,
   isPlaying: () => playing,
+  getPersonalization: () => ({ recipientName, senderName, message: messageText, colorPreset: selectedColorPreset }),
   customize: (data) => {
     if (data?.recipientName) recipientName = String(data.recipientName).slice(0, 40);
     if (data?.senderName) senderName = String(data.senderName).slice(0, 40);
     if (data?.message) messageText = String(data.message).slice(0, 220);
     if (data?.colorPreset && CONFIG.colors?.presets?.[data.colorPreset]) {
+      selectedColorPreset = data.colorPreset;
       applyPreset(CONFIG.colors.presets[data.colorPreset]);
     }
     drawHud(simTime % DURATION);
@@ -1036,12 +1046,17 @@ const VALID_ORIGIN = window.location.origin;
 let previewSessionId = null;
 let previewMuted = false;
 const isTrustedSender = (event) =>
-  (event.source && window.parent && event.source === window.parent) || event.origin === VALID_ORIGIN;
+  event.source === window.parent && event.origin === VALID_ORIGIN;
 
 window.addEventListener("message", (event) => {
   if (!event.data || typeof event.data !== "object") return;
   if (!event.data.type || typeof event.data.type !== "string") return;
   if (!isTrustedSender(event)) return;
+
+  if (event.data.type === "ETERNAL_ROSE_REQUEST_READY") {
+    startReadyHandshake();
+    return;
+  }
 
   if (event.data.type === "ETERNAL_ROSE_PLAY") {
     setPlaying(true);
@@ -1092,6 +1107,12 @@ window.addEventListener("message", (event) => {
     if (!event.data.sessionId || typeof event.data.sessionId !== "string" || event.data.sessionId.length < 8) return;
     previewSessionId = event.data.sessionId;
     window.__ER__.customize(event.data.payload);
+    stopReadyHandshake();
+    window.parent.postMessage({
+      type: "ETERNAL_ROSE_CUSTOMIZED",
+      sessionId: previewSessionId,
+      payload: { applied: true },
+    }, "*");
   }
 });
 
@@ -1101,14 +1122,14 @@ let lastProgressPost = 0;
 const postProgress = (now) => {
   if (!previewSessionId || now - lastProgressPost < 250) return;
   lastProgressPost = now;
-  window.parent.postMessage(
-    {
-      type: "ETERNAL_ROSE_PROGRESS",
-      sessionId: previewSessionId,
-      payload: { time: simTime % DURATION, duration: DURATION, playing, muted: previewMuted },
-    },
-    "*"
-  );
+    window.parent.postMessage(
+      {
+        type: "ETERNAL_ROSE_PROGRESS",
+        sessionId: previewSessionId,
+        payload: { time: simTime % DURATION, duration: DURATION, playing, muted: previewMuted },
+      },
+      "*"
+    );
 };
 const tick = () => {
   requestAnimationFrame(tick);
@@ -1135,6 +1156,23 @@ try {
   const posterOverlay = document.getElementById("poster-overlay");
   if (posterOverlay) posterOverlay.classList.add("hidden");
 }
-if (window.parent && window.parent !== window) {
-  window.parent.postMessage({ type: "ETERNAL_ROSE_READY", sessionId: previewSessionId, payload: { duration: DURATION } }, "*");
-}
+let readyHandshakeTimer = null;
+let readyHandshakeDeadline = null;
+const stopReadyHandshake = () => {
+  if (readyHandshakeTimer) clearInterval(readyHandshakeTimer);
+  if (readyHandshakeDeadline) clearTimeout(readyHandshakeDeadline);
+  readyHandshakeTimer = null;
+  readyHandshakeDeadline = null;
+};
+const postReady = () => {
+  if (!window.parent || window.parent === window) return;
+  window.parent.postMessage({ type: "ETERNAL_ROSE_READY", payload: { duration: DURATION } }, "*");
+};
+const startReadyHandshake = () => {
+  stopReadyHandshake();
+  if (!window.parent || window.parent === window) return;
+  postReady();
+  readyHandshakeTimer = setInterval(postReady, 250);
+  readyHandshakeDeadline = setTimeout(stopReadyHandshake, 10000);
+};
+startReadyHandshake();

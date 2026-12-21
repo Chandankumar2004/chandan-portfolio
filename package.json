@@ -6,14 +6,14 @@
   "scripts": {
     "dev": "vite",
     "dev:lab": "node scripts/dev-lab.mjs",
-    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/prerender-products.mjs",
+    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/prerender-products.mjs && node scripts/generate-gift-html.mjs",
     "preview": "vite preview",
     "lint": "eslint src --ext .js,.jsx --max-warnings 0",
     "validate:designs": "node scripts/validate-catalogue.mjs",
     "test:catalogue": "node --test scripts/catalogue.test.mjs",
     "test:previews": "node --test scripts/preview-registry.test.mjs",
     "test:adsense": "node --test scripts/adsense.test.mjs",
-    "test:lab": "node --test scripts/catalogue.test.mjs scripts/preview-registry.test.mjs scripts/github-storage.test.mjs scripts/local-storage.test.mjs scripts/payment.test.mjs scripts/payment-verification.test.mjs scripts/download.test.mjs scripts/publishing.test.mjs scripts/phase10.test.mjs scripts/phase11-e2e.test.mjs scripts/phase11b.test.mjs scripts/preview-ui.test.mjs scripts/legal-pages.test.mjs scripts/receipt.test.mjs scripts/return-flow.test.mjs scripts/cashfree-share-gift-tag.test.mjs scripts/post-payment-routing.test.mjs scripts/gateway-order-not-found.test.mjs scripts/csp.test.mjs scripts/notification.test.mjs && npm run test:notification-render",
+    "test:lab": "node --test scripts/catalogue.test.mjs scripts/preview-registry.test.mjs scripts/github-storage.test.mjs scripts/local-storage.test.mjs scripts/payment.test.mjs scripts/payment-verification.test.mjs scripts/download.test.mjs scripts/publishing.test.mjs scripts/phase10.test.mjs scripts/phase11-e2e.test.mjs scripts/phase11b.test.mjs scripts/preview-ui.test.mjs scripts/legal-pages.test.mjs scripts/receipt.test.mjs scripts/return-flow.test.mjs scripts/cashfree-share-gift-tag.test.mjs scripts/post-payment-routing.test.mjs scripts/gateway-order-not-found.test.mjs scripts/csp.test.mjs scripts/notification.test.mjs scripts/video-export-stability.test.mjs scripts/gift-html.test.mjs && npm run test:notification-render",
     "test:notification-render": "playwright test scripts/notification-render.spec.mjs --workers=1",
     "test:publishing": "node --test scripts/publishing.test.mjs",
     "test:payments": "node --test scripts/payment.test.mjs",
@@ -44,7 +44,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^5.4.0",
-    "react-router-dom": "^6.8.1",
+    "react-router-dom": "7.18.8",
     "react-vertical-timeline-component": "^3.6.0",
     "three": "^0.172.0"
   },
@@ -52,7 +52,7 @@
     "@playwright/test": "^1.66.1",
     "@types/react": "^18.0.27",
     "@types/react-dom": "^18.0.10",
-    "@vitejs/plugin-react": "^3.1.0",
+    "@vitejs/plugin-react": "6.3.1",
     "autoprefixer": "^10.4.13",
     "eslint": "^8.57.1",
     "eslint-plugin-react": "^7.37.5",
@@ -60,6 +60,6 @@
     "gltf-pipeline": "^4.3.1",
     "postcss": "^8.4.21",
     "tailwindcss": "^3.2.6",
-    "vite": "^4.1.0"
+    "vite": "8.4.5"
   }
 }

@@ -70,9 +70,8 @@ const PAGES = {
         heading: "Business and proprietor",
         bullets: [
           `Brand: ${C.brandName}`,
-          `Legal proprietor name: ${legalValueOrPlaceholder(C.legalOwnerName)}`,
-          `Owner email: ${legalValueOrPlaceholder(C.ownerEmail)}`,
-          `Business / correspondence address: ${legalValueOrPlaceholder(C.businessAddress, "Registered business or correspondence address to be published by the owner before production payments begin.")}`,
+          `Business name: ${C.businessName}`,
+          `Owner email: ${C.ownerEmail}`,
           `Website: ${C.domain}`,
         ],
       },
@@ -80,9 +79,6 @@ const PAGES = {
         heading: "Support contacts",
         bullets: [
           `Support email: ${C.supportEmail}`,
-          `Business phone / WhatsApp: ${legalValueOrPlaceholder(C.businessPhone)}`,
-          `Support hours: ${legalValueOrPlaceholder(C.supportHours, "Support working hours (days and timings, IST) to be confirmed by the owner.")}`,
-          `Expected first-response target: ${legalValueOrPlaceholder(C.expectedResponseTarget, "A response-time target to be confirmed by the owner before it is published as a commitment.")}`,
         ],
       },
       {
@@ -502,6 +498,12 @@ const SectionBody = ({ section }) => {
   const bodyText = typeof section?.body === "string" ? section.body : "";
   const paragraphs = Array.isArray(section?.paragraphs) ? section.paragraphs : [];
   const bullets = Array.isArray(section?.bullets) ? section.bullets : [];
+  const renderBullet = (bullet) => {
+    const email = bullet.match(/(?:Owner email|Support email):\s*([^\s]+@[^\s]+)/i)?.[1];
+    if (!email) return bullet;
+    const [label] = bullet.split(":");
+    return <>{label}: <a className='underline decoration-[#c4b5fd]/60 underline-offset-2 hover:text-white' href={`mailto:${email}`}>{email}</a></>;
+  };
   return (
     <>
       {bodyText && <p className='mt-2 text-[15px] leading-7 text-secondary'>{bodyText}</p>}
@@ -511,7 +513,7 @@ const SectionBody = ({ section }) => {
       {bullets.length > 0 && (
         <ul className='mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-7 text-secondary'>
           {bullets.map((bullet) => (
-            <li key={bullet.slice(0, 48)}>{bullet}</li>
+            <li key={bullet.slice(0, 48)}>{renderBullet(bullet)}</li>
           ))}
         </ul>
       )}
