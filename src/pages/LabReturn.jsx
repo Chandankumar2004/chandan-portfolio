@@ -167,7 +167,7 @@ const GhostButton = ({ children, onClick, disabled, icon, className = "" }) => (
   </button>
 );
 
-const Card = ({ children, className = "", padding = "p-6" }) => (
+const Card = ({ children, className = "", padding = "p-7" }) => (
   <div className={`neo-surface rounded-3xl border border-white/10 ${padding} ${className}`}>{children}</div>
 );
 
@@ -188,7 +188,7 @@ const Badge = ({ children, color = "violet", className = "" }) => {
 const OrderDetailsCard = ({ order, downloadExpiresAt, storedRecoveryProof, receiptNote, onDownloadReceipt }) => {
   const rows = orderDetailRows(order, { downloadExpiresAt });
   return (
-    <details className='neo-surface group rounded-3xl p-5'>
+    <details className='neo-surface group rounded-3xl p-6'>
       <summary className='flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-white'>
         <span>Order Details</span>
         <span className='flex items-center gap-2 text-xs font-normal text-secondary'>
@@ -311,7 +311,7 @@ const GiftSuccess = ({
 
 const VideoSuccess = ({ order, onContinue, onDownloadReceipt, receiptNote, storedRecoveryProof }) => (
   <div className='space-y-4'>
-    <Card className="relative overflow-hidden border-violet-300/20 bg-gradient-to-br from-violet-500/10 via-[#0d0a26] to-fuchsia-500/10">
+    <Card padding="p-6 sm:p-7" className="relative overflow-hidden border-violet-300/20 bg-gradient-to-br from-violet-500/10 via-[#0d0a26] to-fuchsia-500/10">
       <div className='absolute -right-8 -top-8 h-32 w-32 rounded-full bg-violet-500/10 blur-2xl' aria-hidden='true' />
       <div className='relative flex flex-col gap-4 sm:flex-row sm:items-start'>
         <AnimatedCheck color="violet" />
@@ -320,15 +320,15 @@ const VideoSuccess = ({ order, onContinue, onDownloadReceipt, receiptNote, store
             <Badge color="violet">Payment verified</Badge>
             <span>{friendlyOptionLabel(order.purchaseOption)} · {formatPrice(order.amountPaise)} {order.currency}</span>
           </div>
-          <h2 className='mt-1 text-xl font-extrabold text-white sm:text-2xl'>Your video awaits.</h2>
+          <h2 className='mt-2 text-2xl font-extrabold text-white sm:text-3xl'>Your video awaits.</h2>
           <p className='mt-1 text-sm leading-6 text-secondary'>
             Create your personalized cinematic video in Full HD — rendered locally in your browser.
           </p>
         </div>
       </div>
 
-      <div className='mt-4 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]'>
-        <div className='relative overflow-hidden rounded-2xl border border-white/10 p-4 bg-gradient-to-br from-[#050816] to-[#0a0f2a]'>
+      <div className='mt-5 grid items-start gap-4 lg:grid-cols-[1.05fr_0.95fr]'>
+        <div className='relative overflow-hidden rounded-2xl border border-white/10 p-5 bg-gradient-to-br from-[#050816] to-[#0a0f2a]'>
           <div className='absolute -right-6 -top-6 h-24 w-24 rounded-full bg-violet-500/10 blur-2xl' aria-hidden='true' />
           <div className='relative'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -399,7 +399,7 @@ const SourceSuccess = ({ order, downloadState, downloadError, onDownload, onDown
   const isError = downloadState === "error";
   return (
     <div className='space-y-5'>
-      <Card className="relative overflow-hidden border-amber-300/20 bg-gradient-to-br from-amber-500/10 via-[#0d0a26] to-orange-500/10">
+      <Card padding="p-6 sm:p-7" className="relative overflow-hidden border-amber-300/20 bg-gradient-to-br from-amber-500/10 via-[#0d0a26] to-orange-500/10">
         <div className='absolute -right-8 -top-8 h-32 w-32 rounded-full bg-amber-500/10 blur-2xl' aria-hidden='true' />
         <div className='relative flex flex-col gap-5 sm:flex-row sm:items-start'>
           <AnimatedCheck color="amber" />
@@ -408,13 +408,13 @@ const SourceSuccess = ({ order, downloadState, downloadError, onDownload, onDown
               <Badge color="amber">Payment verified</Badge>
               <span>{friendlyOptionLabel(order.purchaseOption)} · {formatPrice(order.amountPaise)} {order.currency}</span>
             </div>
-            <h2 className='mt-2 text-2xl font-extrabold text-white sm:text-3xl'>Your source code is ready!</h2>
+            <h2 className='mt-2 text-2xl font-extrabold text-white sm:text-3xl'>{isError ? "Your download needs another try." : "Your source code is ready!"}</h2>
             <p className='mt-1 text-sm leading-6 text-secondary'>
-              Cashfree confirmed this payment. Your editable Eternal Rose source ZIP is ready for a secure download.
+              {isError ? "Your payment is verified, but the secure ZIP could not be retrieved yet. Retry below; you will not be charged again." : "Cashfree confirmed this payment. Your editable Eternal Rose source ZIP is ready for a secure download."}
             </p>
           </div>
         </div>
-        <div className='mt-5 rounded-2xl border border-white/10 bg-black/20 p-5'>
+        <div className='mt-5 rounded-2xl border border-white/10 bg-black/20 p-5 sm:p-6'>
           <h3 className='text-lg font-bold text-white'>Secure ZIP download</h3>
           <p className='mt-2 text-sm leading-6 text-secondary'>
             {isPreparing && "Preparing your secure ZIP…"}
@@ -899,7 +899,7 @@ const LabReturn = () => {
     <MotionConfig reducedMotion='user'>
       <div className='bg-primary relative z-0 flex min-h-screen flex-col'>
         <Navbar />
-        <main className={`mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center ${styles.padding} pt-32`}>
+        <main className={`mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center ${styles.padding} pt-32`}>
           <p className={styles.sectionSubText}>Creative Lab · Order status</p>
           <h1 className={styles.sectionHeadText}>Payment result.</h1>
           <p className='mt-3 flex items-center gap-2 text-sm text-secondary'>

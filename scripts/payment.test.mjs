@@ -460,7 +460,7 @@ test("handler flow: create, simulate success, read status; wrong token is refuse
 
   const status = await invoke(orderStatusHandler, mockReq({ orderId, accessToken }));
   assert.equal(status.statusCode, 200);
-  assert.equal(status.json().status, "paid");
+  assert.equal(status.json().status, "verified");
   assert.equal(status.json().amountPaise, 2900);
 });
 

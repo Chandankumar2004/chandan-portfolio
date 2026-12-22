@@ -33,11 +33,9 @@ const formatDuration = (ms) => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 };
 
-const estimateRemaining = (progress, totalMs) => {
+const estimateRemaining = (progress, elapsedMs) => {
   if (progress <= 0) return "calculating…";
-  const elapsed = (progress / 100) * totalMs;
-  const remaining = totalMs - elapsed;
-  return formatDuration(remaining);
+  return formatDuration((elapsedMs * (100 - progress)) / progress);
 };
 
 const PrimaryButton = ({ children, onClick, disabled, icon, className = "", loading = false, fullWidth = true }) => (
@@ -588,7 +586,7 @@ const VideoExportPage = () => {
     ? "H.264"
     : exportResult?.codec?.startsWith("vp09") ? "VP9" : exportResult?.codec?.toUpperCase?.() || selectedCodecLabel;
   const elapsed = recordingStartRef.current ? Date.now() - recordingStartRef.current : 0;
-  const estimatedRemaining = stage === "recording" ? estimateRemaining(progress, RECORD_DURATION_MS) : null;
+  const estimatedRemaining = stage === "recording" ? estimateRemaining(progress, elapsed) : null;
 
   return (
     <div className='bg-primary relative z-0 min-h-screen'>
@@ -661,7 +659,8 @@ const VideoExportPage = () => {
                             style={{ width: `${progress}%` }}
                           />
                         </div>
-                        <p className="mt-2 text-sm text-secondary text-center">{Math.round(progress)}% · {formatDuration(elapsed)} / {formatDuration(RECORD_DURATION_MS)}</p>
+                        <p className="mt-2 text-sm text-secondary text-center">{Math.round(progress)}% · {Math.round((progress / 100) * 840)} / 840 frames</p>
+                        <p className="mt-1 text-xs text-secondary/80 text-center">Elapsed processing: {formatDuration(elapsed)}</p>
                         {estimatedRemaining && <p className="mt-1 text-xs text-secondary/70 text-center">Estimated remaining: {estimatedRemaining}</p>}
                       </div>
                       <GhostButton onClick={cancelExport} icon={FaXmark} className="mt-6">
