@@ -4,7 +4,7 @@ window.ROSE_CONFIG = {
   // Shown in the cinematic finale ("For <recipientName>").
   recipientName: "My Love",
   // Signature line under the message.
-  senderName: "Chandan",
+  senderName: "Alex",
   // Romantic message that fades in over the final scene.
   message: "A rose that blooms forever, just like us.",
 

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#050816;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#1a0b2e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#050816;stop-opacity:1" />
+    </linearGradient>
+    <radialGradient id="roseGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ff4d7e;stop-opacity:1" />
+      <stop offset="70%" style="stop-color:#7a0e26;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2d0a1a;stop-opacity:1" />
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="15" result="coloredBlur" />
+      <feMerge>
+        <feMergeNode in="coloredBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur" />
+      <feMerge>
+        <feMergeNode in="coloredBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bgGrad)" />
+
+  <!-- Subtle vignette -->
+  <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+    <stop offset="60%" style="stop-color:#000000;stop-opacity:0" />
+    <stop offset="100%" style="stop-color:#000000;stop-opacity:0.6" />
+  </radialGradient>
+  <rect width="1200" height="630" fill="url(#vignette)" />
+
+  <!-- Elegant particles -->
+  <circle cx="200" cy="150" r="3" fill="#f3d9a4" opacity="0.6">
+    <animate attributeName="opacity" values="0.3;0.8;0.3" dur="4s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="900" cy="200" r="2" fill="#ffc95e" opacity="0.5">
+    <animate attributeName="opacity" values="0.2;0.7;0.2" dur="3s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="400" cy="450" r="2.5" fill="#a678ff" opacity="0.4">
+    <animate attributeName="opacity" values="0.2;0.6;0.2" dur="5s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="750" cy="500" r="3" fill="#f3d9a4" opacity="0.5">
+    <animate attributeName="opacity" values="0.3;0.9;0.3" dur="4s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="1000" cy="350" r="2" fill="#ffc95e" opacity="0.5">
+    <animate attributeName="opacity" values="0.2;0.6;0.2" dur="3.5s" repeatCount="indefinite" />
+  </circle>
+  <circle cx="300" cy="300" r="2" fill="#ff4d7e" opacity="0.4">
+    <animate attributeName="opacity" values="0.2;0.5;0.2" dur="4.5s" repeatCount="indefinite" />
+  </circle>
+
+  <!-- Central rose glow -->
+  <circle cx="600" cy="315" r="140" fill="#7a0e26" opacity="0.15" filter="url(#softGlow)" />
+  <circle cx="600" cy="315" r="90" fill="#f03a5e" opacity="0.1" filter="url(#softGlow)" />
+
+  <!-- Rose silhouette - stylized blooming rose -->
+  <g transform="translate(600, 315)">
+    <!-- Outer petals -->
+    <path d="M0,-60 Q20,-80 40,-50 Q60,-20 50,10 Q40,40 10,50 Q-20,60 -40,40 Q-60,20 -50,-10 Q-40,-40 -20,-50 Q0,-60 0,-60" 
+          fill="url(#roseGrad)" stroke="#f03a5e" stroke-width="2" filter="url(#glow)" />
+    <path d="M0,-50 Q30,-70 50,-40 Q70,-10 60,20 Q50,50 20,60 Q-10,70 -30,50 Q-50,30 -60,0 Q-50,-30 -30,-50 Q-10,-60 0,-50" 
+          fill="url(#roseGrad)" stroke="#f03a5e" stroke-width="2" filter="url(#glow)" opacity="0.8" />
+    <path d="M0,-40 Q25,-55 45,-30 Q65,-5 55,30 Q45,55 15,65 Q-15,75 -35,55 Q-55,35 -65,5 Q-55,-25 -35,-45 Q-15,-55 0,-40" 
+          fill="#ff4d7e" stroke="#f03a5e" stroke-width="1.5" filter="url(#glow)" opacity="0.7" />
+    <!-- Center bloom -->
+    <circle cx="0" cy="0" r="25" fill="#ffc95e" filter="url(#glow)" />
+    <circle cx="0" cy="0" r="15" fill="#f3d9a4" />
+  </g>
+
+  <!-- Stem -->
+  <path d="M600,340 Q610,400 600,520 Q600,580 590,620" 
+        fill="none" stroke="#2d4a22" stroke-width="8" stroke-linecap="round" />
+  <path d="M600,340 Q590,400 600,520 Q600,580 610,620" 
+        fill="none" stroke="#2d4a22" stroke-width="8" stroke-linecap="round" opacity="0.6" />
+
+  <!-- Leaf -->
+  <path d="M600,480 Q680,450 720,420 Q700,460 660,490 Q620,510 600,480" 
+        fill="#3d6a35" stroke="#5a8a45" stroke-width="1" />
+
+  <!-- Title text -->
+  <text x="600" y="200" text-anchor="middle" font-family="Georgia, serif" font-size="56" font-weight="bold" fill="#ffffff" letter-spacing="2">
+    Eternal Rose
+  </text>
+  <text x="600" y="240" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-style="italic" fill="#f03a5e" letter-spacing="4">
+    A Cinematic 3D Gift
+  </text>
+
+  <!-- Divider -->
+  <line x1="450" y1="270" x2="750" y2="270" stroke="#f03a5e" stroke-width="2" opacity="0.5" />
+
+  <!-- Subtitle -->
+  <text x="600" y="330" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="18" fill="#e6e0ff" letter-spacing="1">
+    A Special Gift Just For You &hearts;
+  </text>
+  <text x="600" y="360" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="16" fill="#a8b2d1" letter-spacing="0.5">
+    Creative Lab &bull; chandan-portfolio-tau.vercel.app
+  </text>
+</svg>
