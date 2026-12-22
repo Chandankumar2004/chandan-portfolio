@@ -4,7 +4,7 @@ import { PaymentError } from "./paymentErrors.js";
 import { createHash } from "node:crypto";
 
 const STORAGE_CODE_MAP = {
-  NOT_FOUND: "NOT_FOUND",
+  NOT_FOUND: "SOURCE_NOT_FOUND",
   SIZE_LIMIT: "SIZE_LIMIT",
   VALIDATION: "VALIDATION",
   CONFIG: "CONFIG",
@@ -31,7 +31,7 @@ export const createDownloadService = ({
   const resolveEntry = async (productId, version) => {
     const entry = getProductFile(privateMap, productId, version);
     if (!entry) {
-      throw new PaymentError("Source file not available for this product version.", "NOT_FOUND");
+      throw new PaymentError("Source file not available for this product version.", "SOURCE_NOT_FOUND");
     }
     let metadata;
     try {
@@ -110,7 +110,7 @@ export const createDownloadService = ({
       const payload = verifyDownloadToken({ secret, token, websiteId: website.id, now });
       const entry = getProductFile(privateMap, payload.productId, payload.version);
       if (!entry) {
-        throw new PaymentError("Source file not available for this product version.", "NOT_FOUND");
+        throw new PaymentError("Source file not available for this product version.", "SOURCE_NOT_FOUND");
       }
       if (payload.orderId) {
         const result = await verificationService.verify({ orderId: payload.orderId, source: "download" });

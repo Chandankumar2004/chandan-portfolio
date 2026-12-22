@@ -12,7 +12,7 @@ const SearchBar = ({ value, onChange }) => (
       value={value}
       onChange={(event) => onChange(event.target.value)}
       placeholder='Search creations...'
-      className='neo-inset w-full rounded-full py-3 pl-11 pr-4 text-sm text-white placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-[#915EFF]/60'
+      className='lab-control w-full rounded-full py-3 pl-11 pr-4 text-sm text-white placeholder:text-secondary focus:outline-none'
     />
   </form>
 );

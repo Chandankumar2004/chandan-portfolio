@@ -78,7 +78,7 @@ const ProductCard = ({ product, index = 0 }) => {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.5, delay: (index % 3) * 0.08, ease: "easeOut" }}
-      className='h-full rounded-3xl bg-gradient-to-br from-violet-500/40 via-white/10 to-fuchsia-500/30 p-px shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-shadow duration-300 hover:shadow-[0_0_45px_rgba(145,94,255,0.35)]'
+      className='h-full rounded-3xl transition-shadow duration-300 hover:shadow-[0_0_45px_rgba(145,94,255,0.24)]'
     >
       <article className='neo-surface group flex h-full flex-col overflow-hidden rounded-[23px]'>
         <div ref={mediaRef} className={`bg-gradient-to-br ${gradient} relative aspect-video w-full overflow-hidden bg-[#050816]`}>
@@ -144,7 +144,7 @@ const ProductCard = ({ product, index = 0 }) => {
           <div className='mt-4 grid grid-cols-2 gap-3'>
             <Link
               to={previewPath}
-              className='neo-inset inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-white transition hover:text-[#e6e0ff]'
+              className='lab-button-secondary inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm text-white hover:text-[#e6e0ff]'
             >
               <FaEye size={14} /> Live Preview
             </Link>
@@ -154,7 +154,7 @@ const ProductCard = ({ product, index = 0 }) => {
                 disabled={freeDownloadState === "busy"}
                 onClick={handleFreeDownload}
                 title='Local test free download'
-                className='flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#915EFF] to-fuchsia-500 px-3 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(145,94,255,0.45)] disabled:cursor-not-allowed disabled:opacity-60'
+                className='lab-button-primary flex items-center justify-center gap-2 px-3 py-2.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60'
               >
                 <FaDownload size={14} />
                 {freeDownloadState === "busy" ? "Preparing…" : freeDownloadState === "initiated" ? "Download initiated" : freeDownloadState === "error" ? "Retry download" : "Free Download"}
@@ -162,7 +162,7 @@ const ProductCard = ({ product, index = 0 }) => {
             ) : (
               <Link
                 to={detailsPath}
-                className='flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#915EFF] to-fuchsia-500 px-3 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(145,94,255,0.45)] transition hover:brightness-110'
+                className='lab-button-primary flex items-center justify-center gap-2 px-3 py-2.5 text-sm text-white'
               >
                 View Creation <FaArrowRight size={13} />
               </Link>

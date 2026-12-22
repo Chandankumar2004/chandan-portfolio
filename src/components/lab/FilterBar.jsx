@@ -36,7 +36,7 @@ const FilterBar = ({
           id='lab-sort'
           value={sort}
           onChange={(event) => onSortChange(event.target.value)}
-          className='neo-inset w-full cursor-pointer appearance-none rounded-full py-3 pl-4 pr-10 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#915EFF]/60 sm:w-auto'
+          className='lab-control w-full cursor-pointer appearance-none rounded-full py-3 pl-4 pr-10 text-sm font-semibold text-white focus:outline-none sm:w-auto'
         >
           <option value='latest'>Latest</option>
           <option value='oldest'>Oldest</option>

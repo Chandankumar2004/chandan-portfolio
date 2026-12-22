@@ -48,6 +48,8 @@ import { styles } from "../styles";
 import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
 import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
+const IconRenderer = ({ icon: Component, ...props }) => Component ? <Component {...props} /> : null;
+
 const MAX_POLL_ATTEMPTS = 12;
 const POLL_INTERVAL_MS = 3000;
 
@@ -138,7 +140,7 @@ const PrimaryButton = ({ children, onClick, disabled, icon, className = "", load
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
       </svg>
-    ) : icon ? <icon size={18} aria-hidden="true" /> : null}
+    ) : <IconRenderer icon={icon} size={18} aria-hidden="true" />}
     {children}
   </button>
 );
@@ -150,7 +152,7 @@ const SecondaryButton = ({ children, onClick, disabled, icon, className = "", fu
     disabled={disabled}
     className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-base font-bold text-[#e6e0ff] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#915EFF] min-h-[48px] disabled:cursor-not-allowed disabled:opacity-50 ${fullWidth ? "w-full" : ""} ${className}`}
   >
-    {icon && <icon size={16} aria-hidden="true" />}
+    <IconRenderer icon={icon} size={16} aria-hidden="true" />
     {children}
   </button>
 );
@@ -162,7 +164,7 @@ const GhostButton = ({ children, onClick, disabled, icon, className = "" }) => (
     disabled={disabled}
     className={`inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-secondary transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#915EFF] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
   >
-    {icon && <icon size={14} aria-hidden="true" />}
+    <IconRenderer icon={icon} size={14} aria-hidden="true" />
     {children}
   </button>
 );

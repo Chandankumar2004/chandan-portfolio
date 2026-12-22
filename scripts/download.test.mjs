@@ -242,7 +242,7 @@ test("missing ZIPs and oversized ZIPs fail closed at issuance and streaming", as
     secret: SECRET,
     resolveFreeProduct: () => { throw new Error("no"); },
   });
-  await assert.rejects(missingService.issuePaidToken({ orderId: order.orderId, accessToken: order.accessToken }), (e) => e.code === "NOT_FOUND");
+  await assert.rejects(missingService.issuePaidToken({ orderId: order.orderId, accessToken: order.accessToken }), (e) => e.code === "SOURCE_NOT_FOUND");
 
   const tinyStorage = createLocalStorageAdapter({ env: {}, maxBytes: 100 });
   const oversizedService = createDownloadService({
@@ -378,7 +378,7 @@ test("LAB_PRIVATE_PRODUCT_MAP env var: invalid JSON fails closed with empty map"
     { LAB_PAYMENT_MODE: "mock", LAB_PAYMENTS_ENABLED: "false", LAB_LOCAL_TEST_PRODUCTS: "eternal-rose", DOWNLOAD_TOKEN_SECRET: SECRET },
     { privateMap: {} }
   );
-  await assert.rejects(() => service.issueFreeToken({ productId: "eternal-rose" }), (e) => e.code === "NOT_FOUND");
+  await assert.rejects(() => service.issueFreeToken({ productId: "eternal-rose" }), (e) => e.code === "SOURCE_NOT_FOUND");
 });
 
 test("LAB_PRIVATE_PRODUCT_MAP env var: missing mapping fails closed", async () => {
@@ -386,7 +386,7 @@ test("LAB_PRIVATE_PRODUCT_MAP env var: missing mapping fails closed", async () =
     { LAB_PAYMENT_MODE: "mock", LAB_PAYMENTS_ENABLED: "false", LAB_LOCAL_TEST_PRODUCTS: "eternal-rose", DOWNLOAD_TOKEN_SECRET: SECRET },
     { privateMap: {} }
   );
-  await assert.rejects(() => service.issueFreeToken({ productId: "eternal-rose" }), (e) => e.code === "NOT_FOUND");
+  await assert.rejects(() => service.issueFreeToken({ productId: "eternal-rose" }), (e) => e.code === "SOURCE_NOT_FOUND");
 });
 
 test("LAB_PRIVATE_PRODUCT_MAP env var: valid mapping grants access", async () => {

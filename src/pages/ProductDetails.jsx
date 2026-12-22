@@ -52,6 +52,8 @@ import { styles } from "../styles";
 import { useNotifications } from "../components/lab/notifications/NotificationContext.jsx";
 import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
+const IconRenderer = ({ icon: Component, ...props }) => Component ? <Component {...props} /> : null;
+
 const DEFAULT_OPTIONS = [
   { id: "share_gift", label: "Share Gift", pricePaise: 500 },
   { id: "download_video", label: "Download Video", pricePaise: 1000 },
@@ -85,6 +87,40 @@ const postJson = async (path, body) => {
 
 const errorMessage = (data, fallback) => data?.error?.message || data?.message || fallback;
 
+const SourceInstructions = ({ product }) => {
+  const hasSourceOption = getPurchaseOptions(product).some((option) => option.id === "download_source");
+  if (!hasSourceOption) return null;
+  const instructions = product.sourceInstructions || {};
+  const runSummary = instructions.summary || "Extract the ZIP and open the folder locally. Follow the product README for setup details.";
+  const customize = instructions.customize || "Review the included README for product-specific configuration and customization guidance.";
+  return (
+    <section aria-label='How to run the source code' className='lab-panel mt-10 rounded-3xl p-6 sm:p-7'>
+      <p className='text-xs font-bold uppercase tracking-[0.18em] text-[#c4b5fd]'>After download</p>
+      <h3 className='mt-2 text-xl font-bold text-white'>How to run your source code</h3>
+      <p className='mt-2 text-sm leading-6 text-secondary'>{runSummary}</p>
+      <div className='mt-5 grid gap-3 sm:grid-cols-2'>
+        <details className='lab-control rounded-2xl p-4' open>
+          <summary className='cursor-pointer font-bold text-white'>Run with VS Code</summary>
+          <ol className='mt-3 list-decimal space-y-1 pl-5 text-sm leading-6 text-secondary'>
+            <li>Extract the ZIP and open the folder in VS Code.</li>
+            <li>Install the Live Server extension.</li>
+            <li>Right-click <code className='text-[#ddd6fe]'>index.html</code> and choose Open with Live Server.</li>
+          </ol>
+        </details>
+        <details className='lab-control rounded-2xl p-4'>
+          <summary className='cursor-pointer font-bold text-white'>Run with Python</summary>
+          <p className='mt-3 text-sm leading-6 text-secondary'>Open a terminal in the extracted folder and run:</p>
+          <code className='mt-2 block rounded-xl bg-black/30 px-3 py-2 text-sm text-[#ddd6fe]'>python -m http.server 8000</code>
+          <p className='mt-2 text-sm text-secondary'>Then open <code className='text-[#ddd6fe]'>http://localhost:8000</code>.</p>
+        </details>
+      </div>
+      <div className='mt-3 rounded-2xl border border-white/10 bg-black/20 p-4 text-sm leading-6 text-secondary'>
+        <strong className='text-white'>Customize:</strong> {customize} Host the extracted folder on Netlify, Vercel, or GitHub Pages when ready.
+      </div>
+    </section>
+  );
+};
+
 const PrimaryButton = ({ children, onClick, disabled, icon, className = "", loading = false, fullWidth = true }) => (
   <button
     type="button"
@@ -97,7 +133,7 @@ const PrimaryButton = ({ children, onClick, disabled, icon, className = "", load
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
       </svg>
-    ) : icon ? <icon size={18} aria-hidden="true" /> : null}
+    ) : <IconRenderer icon={icon} size={18} aria-hidden="true" />}
     {children}
   </button>
 );
@@ -110,7 +146,7 @@ const SecondaryButton = ({ children, onClick, disabled, icon, className = "", fu
     className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-bold text-white min-h-[48px] disabled:cursor-not-allowed disabled:opacity-50 ${fullWidth ? "w-full" : ""} ${className}`}
     style={{ background: "linear-gradient(135deg, rgba(145,94,255,0.2), rgba(255,0,255,0.1))", border: "1px solid rgba(145,94,255,0.3)" }}
   >
-    {icon && <icon size={16} aria-hidden="true" />}
+    <IconRenderer icon={icon} size={16} aria-hidden="true" />
     {children}
   </button>
 );
@@ -122,7 +158,7 @@ const GhostButton = ({ children, onClick, disabled, icon, className = "", fullWi
     disabled={disabled}
     className={`inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-secondary transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#915EFF] min-h-[44px] disabled:cursor-not-allowed disabled:opacity-50 ${fullWidth ? "w-full" : ""} ${className}`}
   >
-    {icon && <icon size={14} aria-hidden="true" />}
+    <IconRenderer icon={icon} size={14} aria-hidden="true" />
     {children}
   </button>
 );
@@ -796,6 +832,8 @@ const ProductDetails = () => {
                   ))}
                 </ul>
               </section>
+
+              <SourceInstructions product={product} />
 
               <section aria-label='License' className='neo-surface mt-10 rounded-3xl p-6'>
                 <h3 className='text-xl font-bold text-white'>License</h3>

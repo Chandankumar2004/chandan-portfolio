@@ -54,6 +54,10 @@
       "createdAt": "2026-12-11",
       "updatedAt": "2026-12-12",
       "license": "MIT License — personal and commercial use with attribution; see LICENSE.txt in the download.",
+      "sourceInstructions": {
+        "summary": "Extract the ZIP and open the folder locally. Eternal Rose is a standalone static web experience.",
+        "customize": "For Eternal Rose, edit the values in config.js as described in the included README."
+      },
       "purchaseOptions": [
         {
           "id": "share_gift",
