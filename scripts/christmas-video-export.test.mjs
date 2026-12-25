@@ -7,11 +7,11 @@ const videoPage = fs.readFileSync("src/pages/VideoExportPage.jsx", "utf8");
 const previewBridge = fs.readFileSync("public/lab-previews/christmas-magic-3d/christmas-gift-bridge.js", "utf8");
 const livePreview = fs.readFileSync("src/lab/lib/livePreview.js", "utf8");
 
-test("Christmas video entitlement is registered but checkout remains disabled", () => {
+test("Christmas video entitlement is registered with shared checkout", () => {
   const product = products.products.find((item) => item.id === "christmas-magic-3d");
   assert.ok(product);
   assert.equal(product.version, "1.0.2");
-  assert.equal(product.purchaseDisabled, true);
+  assert.equal(product.purchaseDisabled, false);
   const videoOption = product.purchaseOptions.find((option) => option.id === "download_video");
   assert.equal(videoOption?.pricePaise, 1000);
   assert.equal(videoOption?.label, "Download Video");

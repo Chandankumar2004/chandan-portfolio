@@ -9,14 +9,14 @@ import { getPurchaseOptions, isPreviewOnlyProduct } from "../src/lab/lib/catalog
 
 const root = process.cwd();
 
-test("Christmas Magic 3D is an isolated preview-only product", () => {
+test("Christmas Magic 3D uses the shared purchase architecture", () => {
   const product = catalogue.products.find((item) => item.id === "christmas-magic-3d");
   assert.ok(product);
   assert.equal(product.version, "1.0.2");
   assert.equal(product.demo, false);
-  assert.equal(isPreviewOnlyProduct(product), true);
-  assert.equal(product.purchaseDisabled, true);
-  assert.deepEqual(getPurchaseOptions(product), []);
+  assert.equal(isPreviewOnlyProduct(product), false);
+  assert.equal(product.purchaseDisabled, false);
+  assert.deepEqual(getPurchaseOptions(product).map(({ id }) => id), ["share_gift", "download_video", "download_source"]);
   assert.equal(product.tags.includes("christmas"), true);
   assert.equal(product.tags.includes("webgl"), true);
 });

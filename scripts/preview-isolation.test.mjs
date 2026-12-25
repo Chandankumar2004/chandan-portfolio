@@ -41,8 +41,8 @@ test("Production, local and malformed configurations fail closed", () => {
   ]) {
     assert.equal(isChristmasPreviewSandboxEnabled(env), false);
     assert.notEqual(getPreviewSandboxFailure(env), null);
-    assert.throws(() => createCreativeLabProductResolver(env)("christmas-magic-3d", "share_gift"), /not available/i);
   }
+  assert.throws(() => createCreativeLabProductResolver({ ...valid, LAB_PAYMENTS_ENABLED: "false" })("christmas-magic-3d", "share_gift"), /not available|not authorized/i);
 });
 
 test("Preview override cannot change Eternal Rose or purchase-option binding", () => {

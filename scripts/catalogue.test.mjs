@@ -154,8 +154,8 @@ test("real catalogue: published products are valid and preview-only entries are 
   assert.equal(eternalRose.status, "published");
   assert.equal(eternalRose.demo, false);
   const christmas = catalogue.products.find((p) => p.slug === "christmas-magic-3d");
-  assert.equal(christmas.previewOnly, true);
-  assert.equal(christmas.purchaseDisabled, true);
+  assert.equal(christmas.previewOnly, false);
+  assert.equal(christmas.purchaseDisabled, false);
   assert.equal(getProductBySlug(catalogue.products, "eternal-rose")?.id, "eternal-rose");
   const letters = applyFilters(catalogue.products, { category: "love-letters", query: "ENVELOPE" });
   assert.deepEqual(letters.map((p) => p.slug), []);

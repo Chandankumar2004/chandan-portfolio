@@ -9,32 +9,34 @@ const christmas = catalogue.products.find((product) => product.id === "christmas
 const secret = "local-test-secret-123456789";
 const now = () => new Date("2026-12-24T00:00:00.000Z");
 
-test("Christmas registers the approved v1.0.2 entitlement matrix but remains disabled by default", () => {
+test("Christmas registers the approved v1.0.2 entitlement matrix and remains server-authoritative", () => {
   assert.equal(christmas.version, "1.0.2");
-  assert.equal(christmas.purchaseDisabled, true);
+  assert.equal(christmas.purchaseDisabled, false);
   assert.deepEqual(
     christmas.purchaseOptions.map(({ id, pricePaise }) => [id, pricePaise]),
     [["share_gift", 500], ["download_video", 1000], ["download_source", 2900]],
   );
 });
 
-test("server resolver fails closed for every disabled Christmas option", () => {
+test("server resolver fails closed when payments are disabled", () => {
   const resolve = createCreativeLabProductResolver({
-    PAYMENT_MODE: "mock",
+    LAB_PAYMENT_MODE: "mock",
     LAB_PAYMENTS_ENABLED: "false",
-    LAB_LOCAL_TEST_PRODUCTS: "christmas-magic-3d",
   });
   for (const option of ["share_gift", "download_video", "download_source"]) {
     assert.throws(() => resolve("christmas-magic-3d", option), (error) => error.code === "PRODUCT_NOT_AVAILABLE");
   }
 });
 
-test("local Christmas mock gate enables all options only with explicit local configuration", () => {
+test("Cashfree Christmas resolution binds all options to v1.0.2", () => {
   const env = {
-    LAB_PAYMENT_MODE: "mock",
-    LAB_PAYMENTS_ENABLED: "false",
-    LAB_LOCAL_TEST_PRODUCTS: "christmas-magic-3d",
-    LAB_LOCAL_CHRISTMAS_MOCK_ENABLED: "true",
+    LAB_PAYMENT_MODE: "cashfree",
+    LAB_PAYMENTS_ENABLED: "true",
+    CASHFREE_ENV: "sandbox",
+    CASHFREE_CLIENT_ID: "local-client",
+    CASHFREE_CLIENT_SECRET: "local-secret",
+    PURCHASE_PROOF_SECRET: secret,
+    DOWNLOAD_TOKEN_SECRET: secret,
   };
   const resolve = createCreativeLabProductResolver(env);
   assert.deepEqual(
@@ -45,8 +47,7 @@ test("local Christmas mock gate enables all options only with explicit local con
       { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.2", pricePaise: 2900, purchaseOption: "download_source" },
     ],
   );
-  assert.throws(() => createCreativeLabProductResolver({ ...env, VERCEL_ENV: "production" })("christmas-magic-3d", "share_gift"), (error) => error.code === "CONFIG");
-  assert.throws(() => createCreativeLabProductResolver({ ...env, VERCEL_ENV: "preview" })("christmas-magic-3d", "share_gift"), (error) => error.code === "PRODUCT_NOT_AVAILABLE");
+  assert.throws(() => createCreativeLabProductResolver({ ...env, LAB_PAYMENTS_ENABLED: "false" })("christmas-magic-3d", "share_gift"), (error) => error.code === "PRODUCT_NOT_AVAILABLE");
 });
 
 test("Christmas purchase proofs bind to product, version and purchase option", () => {
