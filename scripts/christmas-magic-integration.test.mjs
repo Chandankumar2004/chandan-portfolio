@@ -12,7 +12,7 @@ const root = process.cwd();
 test("Christmas Magic 3D is an isolated preview-only product", () => {
   const product = catalogue.products.find((item) => item.id === "christmas-magic-3d");
   assert.ok(product);
-  assert.equal(product.version, "1.0.1");
+  assert.equal(product.version, "1.0.2");
   assert.equal(product.demo, false);
   assert.equal(isPreviewOnlyProduct(product), true);
   assert.equal(product.purchaseDisabled, true);

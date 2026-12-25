@@ -31,7 +31,7 @@
       "gallery": [],
       "technologies": ["React 19", "TypeScript", "Three.js", "WebGL", "MediaRecorder"],
       "previewUrl": "/lab/preview/christmas-magic-3d",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "featured": true,
       "status": "published",
       "demo": false,
@@ -39,7 +39,7 @@
       "purchaseDisabled": true,
       "availabilityLabel": "Purchases coming soon. Explore the free preview.",
       "createdAt": "2026-12-23",
-      "updatedAt": "2026-12-23",
+      "updatedAt": "2026-12-25",
       "license": "Preview only. Purchase and source licensing will be published after delivery and security verification.",
       "sourceInstructions": {
         "summary": "The standalone package is still under delivery verification. Do not distribute or deploy an unpublished package.",

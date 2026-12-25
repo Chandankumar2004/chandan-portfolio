@@ -9,8 +9,8 @@ const christmas = catalogue.products.find((product) => product.id === "christmas
 const secret = "local-test-secret-123456789";
 const now = () => new Date("2026-12-24T00:00:00.000Z");
 
-test("Christmas registers the approved v1.0.1 entitlement matrix but remains disabled by default", () => {
-  assert.equal(christmas.version, "1.0.1");
+test("Christmas registers the approved v1.0.2 entitlement matrix but remains disabled by default", () => {
+  assert.equal(christmas.version, "1.0.2");
   assert.equal(christmas.purchaseDisabled, true);
   assert.deepEqual(
     christmas.purchaseOptions.map(({ id, pricePaise }) => [id, pricePaise]),
@@ -40,9 +40,9 @@ test("local Christmas mock gate enables all options only with explicit local con
   assert.deepEqual(
     ["share_gift", "download_video", "download_source"].map((option) => resolve("christmas-magic-3d", option)),
     [
-      { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.1", pricePaise: 500, purchaseOption: "share_gift" },
-      { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.1", pricePaise: 1000, purchaseOption: "download_video" },
-      { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.1", pricePaise: 2900, purchaseOption: "download_source" },
+      { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.2", pricePaise: 500, purchaseOption: "share_gift" },
+      { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.2", pricePaise: 1000, purchaseOption: "download_video" },
+      { productId: "christmas-magic-3d", title: "Christmas Magic 3D", version: "1.0.2", pricePaise: 2900, purchaseOption: "download_source" },
     ],
   );
   assert.throws(() => createCreativeLabProductResolver({ ...env, VERCEL_ENV: "production" })("christmas-magic-3d", "share_gift"), (error) => error.code === "CONFIG");

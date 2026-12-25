@@ -7,14 +7,15 @@ This checklist is the execution order for a future approved release. It does not
 
 ## Current frozen state
 
-- Canonical Christmas catalogue entry remains `version: 1.0.0` and `purchaseDisabled: true`.
-- Christmas v1.0.1 is prepared as the next local release candidate, not activated in the catalogue or server environment.
-- Existing v1.0.0 and Eternal Rose archives remain unchanged.
-- Proposed additive mapping: [christmas-magic-v1.0.1-private-map.proposed.json](./christmas-magic-v1.0.1-private-map.proposed.json).
+- Canonical Christmas catalogue entry is prepared at `version: 1.0.2` and remains `purchaseDisabled: true`.
+- Christmas v1.0.2 is prepared as the next local release candidate; Preview activation remains pending owner approval.
+- Existing v1.0.0, v1.0.1 and Eternal Rose archives remain unchanged.
+- Proposed additive mapping: [christmas-magic-v1.0.2-private-map.proposed.json](./christmas-magic-v1.0.2-private-map.proposed.json).
 - v1.0.0 SHA-256: `84e765bb2276fee19aeeb274617b80d4ed8a06fc7520f2f86b39ab51d51e96b4`.
 - v1.0.1 SHA-256: `0b136789ef57f2729bb21f02f12fc848daa948850fa1d5b2b28471930f5508ea`.
+- v1.0.2 SHA-256: `5def9c027a8c5d9d6e6ac6a1c12254533843f8674f8648208dfc72e7a69f7fbb`.
 
-Keeping the catalogue at 1.0.0 until the external release is deliberate: it preserves existing v1.0.0 purchase proofs and recovery while the v1.0.1 mapping is reviewed.
+Keeping `purchaseDisabled: true` while preparing v1.0.2 preserves existing purchase-proof and recovery protections while the Preview mapping is reviewed.
 
 ## Required execution order
 

@@ -10,7 +10,7 @@ const livePreview = fs.readFileSync("src/lab/lib/livePreview.js", "utf8");
 test("Christmas video entitlement is registered but checkout remains disabled", () => {
   const product = products.products.find((item) => item.id === "christmas-magic-3d");
   assert.ok(product);
-  assert.equal(product.version, "1.0.1");
+  assert.equal(product.version, "1.0.2");
   assert.equal(product.purchaseDisabled, true);
   const videoOption = product.purchaseOptions.find((option) => option.id === "download_video");
   assert.equal(videoOption?.pricePaise, 1000);

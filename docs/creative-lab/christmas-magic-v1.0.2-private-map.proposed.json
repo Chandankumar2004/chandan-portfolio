@@ -1,4 +1,22 @@
 {
+  "christmas-magic-3d@1.0.0": {
+    "productId": "christmas-magic-3d",
+    "version": "1.0.0",
+    "zipPath": "3d-creations/christmas-magic-3d-v1.0.0.zip",
+    "fileName": "christmas-magic-3d-v1.0.0.zip",
+    "checksumAlgorithm": "sha256",
+    "checksum": "84e765bb2276fee19aeeb274617b80d4ed8a06fc7520f2f86b39ab51d51e96b4",
+    "size": 425705
+  },
+  "christmas-magic-3d@1.0.1": {
+    "productId": "christmas-magic-3d",
+    "version": "1.0.1",
+    "zipPath": "3d-creations/christmas-magic-3d-v1.0.1.zip",
+    "fileName": "christmas-magic-3d-v1.0.1.zip",
+    "checksumAlgorithm": "sha256",
+    "checksum": "0b136789ef57f2729bb21f02f12fc848daa948850fa1d5b2b28471930f5508ea",
+    "size": 458997
+  },
   "christmas-magic-3d@1.0.2": {
     "productId": "christmas-magic-3d",
     "version": "1.0.2",
