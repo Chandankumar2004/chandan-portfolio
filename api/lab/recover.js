@@ -37,6 +37,7 @@ export default async function handler(req, res) {
     sendJson(res, 200, {
       orderId: recovered.orderId,
       websiteId: recovered.websiteId,
+      productId: recovered.productId,
       purchaseProof: recovered.purchaseProof,
       shareProof: recovered.shareProof || null,
       purchaseOption: recovered.purchaseOption || null,

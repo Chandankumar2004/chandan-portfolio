@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/lab/gift/:token", "has": [{ "type": "query", "key": "product", "value": "christmas-magic-3d" }], "destination": "/christmas-gift.html" },
     { "source": "/((?!lab-previews/|lab-thumbs/|lab-gallery/|api/|assets/|lab/gift/).*)", "destination": "/index.html" },
     { "source": "/lab/gift/:token", "destination": "/gift.html" }
   ],

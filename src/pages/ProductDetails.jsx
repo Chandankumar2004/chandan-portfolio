@@ -80,6 +80,11 @@ const postJson = async (path, body) => {
 };
 
 const errorMessage = (data, fallback) => data?.error?.message || data?.message || fallback;
+const giftSharePath = (shareProof, productId) => {
+  const token = encodeURIComponent(shareProof);
+  const suffix = productId === "christmas-magic-3d" ? "?product=christmas-magic-3d" : "";
+  return `/lab/gift/${token}${suffix}`;
+};
 
 const SourceInstructions = ({ product }) => {
   const hasSourceOption = getPurchaseOptions(product).some((option) => option.id === "download_source");
@@ -189,7 +194,7 @@ const OptionCard = ({ selected, onClick, disabled, children, className = "" }) =
 
 const DEFAULT_CUSTOMIZATION = {
   recipientName: "My Love",
-  senderName: "Chandan",
+  senderName: "Aarav",
   message: "A rose that blooms forever, just like us.",
   colorPreset: "crimson",
   format: "landscape",
@@ -501,7 +506,7 @@ const ProductDetails = () => {
         if (!shareProof) throw new Error("Share link could not be issued for this purchase.");
         setShareResult({
           orderId: data.orderId,
-          link: `${window.location.origin}/lab/gift/${encodeURIComponent(shareProof)}`,
+          link: `${window.location.origin}${giftSharePath(shareProof, product.id)}`,
           recoveryProof: data.recoveryProof || "",
         });
         notifySuccess("Share Gift link created", "Your personalized gift link is ready to share.", { duration: 4000 });
@@ -1017,7 +1022,7 @@ const CustomizeModal = ({ product, initialData, requiresRecipient, onClose, onSu
           </div>
           <div>
             <label htmlFor="senderName" className="block text-sm font-medium text-secondary mb-1">Sender Name</label>
-            <input id="senderName" type="text" value={formData.senderName} onChange={(e) => handleChange("senderName", e.target.value)} maxLength={40} className={inputClass} placeholder="Chandan" />
+            <input id="senderName" type="text" value={formData.senderName} onChange={(e) => handleChange("senderName", e.target.value)} maxLength={40} className={inputClass} placeholder="Aarav" />
           </div>
           <div>
             <label htmlFor="message" className="block text-sm font-medium text-secondary mb-1">Personalized Message</label>
@@ -1115,7 +1120,7 @@ const RecoverModal = ({ onClose, onNotice, onShareResult }) => {
         if (!data.shareProof) throw new Error("Your gift link could not be restored. Please contact support with your order ID.");
         onShareResult({
           orderId: data.orderId,
-          link: `${window.location.origin}/lab/gift/${encodeURIComponent(data.shareProof)}`,
+          link: `${window.location.origin}${giftSharePath(data.shareProof, data.productId)}`,
           recoveryProof: trimmedCode,
         });
         onNotice({ kind: "success", text: "Purchase recovered. Your personalized gift link has been restored below." });
