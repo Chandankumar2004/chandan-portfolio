@@ -114,7 +114,7 @@ export const createPaymentService = ({ adapter, mode, website, resolveProduct, p
         personalizationHash: product.personalizationHash || "none",
         expiresAt: new Date(createdAt.getTime() + ttlMs).toISOString(),
       };
-      const trustedReturnUrl = returnUrl || buildReturnUrl(website, orderId, env);
+      const trustedReturnUrl = returnUrl || buildReturnUrl(website, orderId, env, product.productId);
       const result = await adapter.createPayment({
         order,
         customer: {
@@ -123,7 +123,7 @@ export const createPaymentService = ({ adapter, mode, website, resolveProduct, p
           phone: customer.phone || undefined,
         },
         returnUrl: trustedReturnUrl,
-        notifyUrl: buildWebhookUrl(env),
+        notifyUrl: buildWebhookUrl(env, product.productId),
         website,
         product,
         idempotencyKey,

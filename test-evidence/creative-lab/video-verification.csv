@@ -1,0 +1,2 @@
+format,quality,container,fallback,encodingPath,codec,audio,width,height,fps,frames,videoDuration,containerDuration,fileSize,processingTimeMs,passed
+square,hd,mp4,,webcodecs-h264,h264,none,720,720,30/1,840,28,28,13954338,102889,true

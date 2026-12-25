@@ -1,0 +1,167 @@
+{
+  "tests": [
+    {
+      "name": "Preview iframe present",
+      "pass": true,
+      "detail": "http://localhost:5173/lab-previews/eternal-rose/index.html?chrome=0"
+    },
+    {
+      "name": "Preview iframe loaded (__ER__ present, 28s)",
+      "pass": true,
+      "detail": "{\"duration\":28}"
+    },
+    {
+      "name": "Modal opens",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Recipient input accepts 'Test Recipient'",
+      "pass": true,
+      "detail": "Test Recipient"
+    },
+    {
+      "name": "Sender input accepts 'Test Sender'",
+      "pass": true,
+      "detail": "Test Sender"
+    },
+    {
+      "name": "Message input accepts multiline",
+      "pass": true,
+      "detail": "{\"len\":26}"
+    },
+    {
+      "name": "Live 220-char counter",
+      "pass": true,
+      "detail": "26/220"
+    },
+    {
+      "name": "All five colour buttons selectable (aria-pressed)",
+      "pass": true,
+      "detail": "{\"crimson\":\"true\",\"blush\":\"true\",\"violet\":\"true\",\"gold\":\"true\",\"ivory\":\"true\"}"
+    },
+    {
+      "name": "Portrait format button found in dialog",
+      "pass": true,
+      "detail": "[\"\",\"Crimson\",\"Blush\",\"Violet\",\"Golden\",\"Ivory\",\"landscape\",\"portrait\",\"Cancel\",\"Apply & Preview\"]"
+    },
+    {
+      "name": "Portrait format shows selected state",
+      "pass": true,
+      "detail": "{\"selected\":true}"
+    },
+    {
+      "name": "Apply closes modal",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Iframe received CUSTOMIZE recipient Test Recipient",
+      "pass": true,
+      "detail": "{\"recipientName\":\"Test Recipient\",\"senderName\":\"Test Sender\",\"message\":\"Forever yours,\\nTest Sender\",\"colorPreset\":\"crimson\",\"format\":\"portrait\"}"
+    },
+    {
+      "name": "Iframe received CUSTOMIZE sender Test Sender",
+      "pass": true,
+      "detail": "Test Sender"
+    },
+    {
+      "name": "Iframe received CUSTOMIZE message",
+      "pass": true,
+      "detail": "Forever yours,\nTest Sender"
+    },
+    {
+      "name": "Iframe received CUSTOMIZE colorPreset crimson",
+      "pass": true,
+      "detail": "crimson"
+    },
+    {
+      "name": "Iframe received CUSTOMIZE format portrait",
+      "pass": true,
+      "detail": "portrait"
+    },
+    {
+      "name": "Iframe got ETERNAL_ROSE_CUSTOMIZE message",
+      "pass": true,
+      "detail": "[{\"type\":\"ETERNAL_ROSE_CUSTOMIZE\",\"origin\":\"http://localhost:5173\",\"sourceIsParent\":true,\"sessionId\":\"er-617c2bdd-cf1b-470c-ac17-25ec9f7fb1c6\"}]"
+    },
+    {
+      "name": "Message source is parent (authenticated)",
+      "pass": true,
+      "detail": "[{\"type\":\"ETERNAL_ROSE_CUSTOMIZE\",\"origin\":\"http://localhost:5173\",\"sourceIsParent\":true,\"sessionId\":\"er-617c2bdd-cf1b-470c-ac17-25ec9f7fb1c6\"}]"
+    },
+    {
+      "name": "Renderer received new recipient on second apply",
+      "pass": true,
+      "detail": "{\"recipientName\":\"Recipient Two\",\"senderName\":\"Test Sender\",\"message\":\"Forever yours,\\nTest Sender\",\"colorPreset\":\"crimson\",\"format\":\"portrait\"}"
+    },
+    {
+      "name": "Renderer received new message on second apply",
+      "pass": true,
+      "detail": "Forever yours,\nTest Sender"
+    },
+    {
+      "name": "Cancel closes modal",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Cancel does not apply changes (recipient still Recipient Two)",
+      "pass": true,
+      "detail": "{\"recipientName\":\"Recipient Two\",\"senderName\":\"Test Sender\",\"message\":\"Forever yours,\\nTest Sender\",\"colorPreset\":\"crimson\",\"format\":\"portrait\"}"
+    },
+    {
+      "name": "Reopen restores accepted recipient (Recipient Two)",
+      "pass": true,
+      "detail": "Recipient Two"
+    },
+    {
+      "name": "Reopen restores accepted sender (Test Sender)",
+      "pass": true,
+      "detail": "Test Sender"
+    },
+    {
+      "name": "Frame found after navigation",
+      "pass": true,
+      "detail": "http://localhost:5173/lab-previews/eternal-rose/index.html?chrome=0"
+    },
+    {
+      "name": "After reload, renderer restores accepted personalization (Recipient Two)",
+      "pass": true,
+      "detail": "{\"renderer\":{\"value\":{\"recipientName\":\"Recipient Two\",\"senderName\":\"Test Sender\",\"message\":\"Forever yours,\\nTest Sender\",\"colorPreset\":\"crimson\"},\"keys\":[\"duration\",\"play\",\"pause\",\"seek\",\"getTime\",\"isPlaying\",\"getPersonalization\",\"customize\"]},\"last\":null,\"incoming\":[]}"
+    },
+    {
+      "name": "Escape closes customization modal",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Escape discards unapplied changes",
+      "pass": true,
+      "detail": "Recipient Two"
+    },
+    {
+      "name": "Renderer preserves Hindi, Unicode, emoji and multiline personalization",
+      "pass": true,
+      "detail": "{\"recipientName\":\"अनन्या 🌹\",\"senderName\":\"चंदन ✨\",\"message\":\"हमेशा साथ ❤️\\nForever, across every season 🌙\",\"colorPreset\":\"crimson\"}"
+    },
+    {
+      "name": "Renderer rejects customization not sent by parent",
+      "pass": true,
+      "detail": "{\"beforeUnauthorized\":{\"recipientName\":\"अनन्या 🌹\",\"senderName\":\"चंदन ✨\",\"message\":\"हमेशा साथ ❤️\\nForever, across every season 🌙\",\"colorPreset\":\"crimson\"},\"afterUnauthorized\":{\"recipientName\":\"अनन्या 🌹\",\"senderName\":\"चंदन ✨\",\"message\":\"हमेशा साथ ❤️\\nForever, across every season 🌙\",\"colorPreset\":\"crimson\"}}"
+    },
+    {
+      "name": "Repeated READY retains latest accepted personalization",
+      "pass": true,
+      "detail": "{\"recipientName\":\"अनन्या 🌹\",\"senderName\":\"चंदन ✨\",\"message\":\"हमेशा साथ ❤️\\nForever, across every season 🌙\",\"colorPreset\":\"crimson\"}"
+    },
+    {
+      "name": "No page errors",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "notes": [],
+  "screenshots": [],
+  "pageErrors": []
+}

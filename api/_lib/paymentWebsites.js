@@ -1,5 +1,6 @@
 import { PaymentError } from "./paymentErrors.js";
 import { isProductionEnv } from "./localStorage.js";
+import { assertChristmasPreviewSandbox } from "./previewSandbox.js";
 
 export const WEBSITES = {
   "creative-lab": {
@@ -57,16 +58,24 @@ export const resolveCanonicalOrigin = (env = process.env) => {
   throw new PaymentError("SITE_ORIGIN is not configured.", "CONFIG");
 };
 
-export const buildReturnUrl = (website, orderId, env = process.env) => {
+export const buildReturnUrl = (website, orderId, env = process.env, productId = null) => {
   if (!/^[A-Za-z0-9_-]{3,45}$/.test(String(orderId || ""))) {
     throw new PaymentError("Invalid order ID.", "VALIDATION");
+  }
+  if (String(env.VERCEL_ENV || "").toLowerCase() === "preview" && productId === "christmas-magic-3d") {
+    assertChristmasPreviewSandbox(env, productId);
   }
   const origin = resolveCanonicalOrigin(env);
   return `${origin}${website.returnPath}?order_id=${encodeURIComponent(orderId)}`;
 };
 
-export const buildWebhookUrl = (env = process.env) => {
-  if (!isProductionEnv(env)) return null;
+export const buildWebhookUrl = (env = process.env, productId = null) => {
+  const preview = String(env.VERCEL_ENV || "").toLowerCase() === "preview";
+  if (preview && productId === "christmas-magic-3d") {
+    assertChristmasPreviewSandbox(env, productId);
+  } else if (preview || !isProductionEnv(env)) {
+    return null;
+  }
   let origin;
   try {
     origin = resolveCanonicalOrigin(env);

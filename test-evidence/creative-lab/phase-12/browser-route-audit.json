@@ -1,0 +1,526 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "routes": [
+    {
+      "viewport": 320,
+      "path": "/",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 320,
+      "path": "/lab",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 320,
+      "path": "/lab/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 320,
+      "path": "/lab/checkout",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 320,
+      "path": "/lab/export-video/PHASE12-NO-ORDER",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 320,
+      "path": "/lab/gift/phase12-authorized-ui-fixture",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 320,
+      "path": "/legal/privacy",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/lab",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/lab/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/lab/checkout",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/lab/export-video/PHASE12-NO-ORDER",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/lab/gift/phase12-authorized-ui-fixture",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 375,
+      "path": "/legal/privacy",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/lab",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/lab/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/lab/checkout",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/lab/export-video/PHASE12-NO-ORDER",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/lab/gift/phase12-authorized-ui-fixture",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 390,
+      "path": "/legal/privacy",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/lab",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/lab/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/lab/checkout",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/lab/export-video/PHASE12-NO-ORDER",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/lab/gift/phase12-authorized-ui-fixture",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 768,
+      "path": "/legal/privacy",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/lab",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/lab/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/lab/checkout",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/lab/export-video/PHASE12-NO-ORDER",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/lab/gift/phase12-authorized-ui-fixture",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1024,
+      "path": "/legal/privacy",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab/preview/eternal-rose",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab/checkout",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab/return",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab/export-video/PHASE12-NO-ORDER",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/lab/gift/phase12-authorized-ui-fixture",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/privacy",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/terms",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/refund",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/delivery",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/payment-support",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/about-us",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/legal/contact-us",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "viewport": 1440,
+      "path": "/route-that-does-not-exist",
+      "status": 200,
+      "expectedText": true,
+      "noHorizontalOverflow": true,
+      "rootMounted": true,
+      "pageErrors": [],
+      "passed": true
+    }
+  ],
+  "homeSections": {
+    "about": true,
+    "experience": true,
+    "projects": true,
+    "contact": true,
+    "mobileMenuButton": true
+  },
+  "backWorked": true,
+  "forwardWorked": true,
+  "refreshWorked": true,
+  "passed": true
+}

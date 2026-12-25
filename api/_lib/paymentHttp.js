@@ -163,11 +163,13 @@ export const validateCheckoutBody = (body) => {
   if (!["share_gift", "download_video", "download_source"].includes(purchaseOption)) {
     throw new PaymentError("Invalid purchase option.", "VALIDATION_OPTION_INVALID");
   }
-  const personalization = body.personalization ? {
+    const personalization = body.personalization ? {
     recipientName: String(body.personalization.recipientName || "").slice(0, 40),
     senderName: String(body.personalization.senderName || "").slice(0, 40),
     message: String(body.personalization.message || "").slice(0, 220),
     colorPreset: String(body.personalization.colorPreset || "crimson"),
+    theme: String(body.personalization.theme || "classic").slice(0, 40),
+    musicTrack: String(body.personalization.musicTrack || "auto").slice(0, 40),
   } : undefined;
   let legalConsent;
   if (body.legalConsent !== undefined) {

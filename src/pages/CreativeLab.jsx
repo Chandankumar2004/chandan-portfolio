@@ -7,14 +7,12 @@ import Footer from "../components/Footer";
 import LabHero from "../components/lab/LabHero";
 import FilterBar from "../components/lab/FilterBar";
 import FeaturedProducts from "../components/lab/FeaturedProducts";
-import LatestProducts from "../components/lab/LatestProducts";
 import catalogueData from "../lab/data/products.json";
 import {
   PRICE_FILTERS,
   SORT_OPTIONS,
   applyFilters,
   getPublishedProducts,
-  sortByLatest,
   withCategoryLabels,
 } from "../lab/lib/catalogue";
 import { styles } from "../styles";
@@ -77,20 +75,6 @@ const CreativeLab = () => {
     [filteredProducts]
   );
 
-  const nonFeaturedProducts = useMemo(
-    () => filteredProducts.filter((product) => !product.featured),
-    [filteredProducts]
-  );
-
-  const latestProducts = useMemo(
-    () => sortByLatest(filteredProducts).slice(0, 6),
-    [filteredProducts]
-  );
-
-  // Only show "Latest" section if there are non-featured products
-  // or if total products > 1 (to avoid duplicate with featured)
-  const showLatestSection = nonFeaturedProducts.length > 0 || filteredProducts.length > 1;
-
   return (
     <MotionConfig reducedMotion='user'>
       <div className='bg-primary relative z-0 min-h-screen'>
@@ -121,13 +105,6 @@ const CreativeLab = () => {
             hasActiveFilters={hasActiveFilters}
             onResetFilters={resetFilters}
           />
-          {showLatestSection && (
-            <LatestProducts
-              products={latestProducts}
-              hasActiveFilters={hasActiveFilters}
-              onResetFilters={resetFilters}
-            />
-          )}
 
           {filteredProducts.length === 0 && !hasActiveFilters && (
             <section className={`mx-auto mt-16 max-w-7xl ${styles.paddingX}`} aria-label="Coming Soon">

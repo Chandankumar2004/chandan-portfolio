@@ -1,0 +1,41 @@
+{
+  "facts": {
+    "locationOrigin": "http://localhost:4178",
+    "opaqueOriginDetected": false,
+    "hasER": true,
+    "parentIsWindow": false
+  },
+  "parentOrigin": "http://localhost:4178",
+  "iframeReceived": {
+    "dlg": [
+      {
+        "dir": "to-iframe",
+        "type": "DIAG_TEST",
+        "origin": "http://localhost:4178",
+        "sourceIsParent": true,
+        "sessionId": "er-diag-test-0001",
+        "payloadKeys": [
+          "marker"
+        ]
+      }
+    ],
+    "lastCustomize": null
+  },
+  "afterApply": {
+    "dlg": [
+      {
+        "dir": "to-iframe",
+        "type": "DIAG_TEST",
+        "origin": "http://localhost:4178",
+        "sourceIsParent": true,
+        "sessionId": "er-diag-test-0001",
+        "payloadKeys": [
+          "marker"
+        ]
+      }
+    ],
+    "lastCustomize": null
+  },
+  "parentMsgs": [],
+  "pageErrors": []
+}

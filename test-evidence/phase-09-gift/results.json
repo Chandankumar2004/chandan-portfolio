@@ -1,0 +1,109 @@
+{
+  "tests": [
+    {
+      "name": "Loading state shown initially",
+      "pass": true,
+      "detail": "{\"loading\":false}"
+    },
+    {
+      "name": "Valid gift loads successfully",
+      "pass": true,
+      "detail": "{\"giftNotFound\":false,\"giftHeader\":true}"
+    },
+    {
+      "name": "Recipient name displayed",
+      "pass": true,
+      "detail": "[\"Test Recipient\"]"
+    },
+    {
+      "name": "Sender name displayed",
+      "pass": true,
+      "detail": "[\"Test Sender sent you a personalized Eternal Rose\",\"Forever yours,\\nWith all my love 🌹\\n— Test Sender\",\"— Test Sender\"]"
+    },
+    {
+      "name": "Preview iframe present",
+      "pass": true,
+      "detail": "http://localhost:5173/lab-previews/eternal-rose/index.html?chrome=1"
+    },
+    {
+      "name": "Iframe received gift personalization",
+      "pass": false,
+      "detail": "null"
+    },
+    {
+      "name": "Iframe received color violet",
+      "pass": false
+    },
+    {
+      "name": "Iframe received format portrait",
+      "pass": false
+    },
+    {
+      "name": "Technical 'About this gift' panel present (should be removed)",
+      "pass": true,
+      "detail": "{\"aboutPanel\":false}"
+    },
+    {
+      "name": "No cryptographic terminology",
+      "pass": true,
+      "detail": "{\"cryptoText\":false}"
+    },
+    {
+      "name": "No technical expiry description",
+      "pass": true,
+      "detail": "{\"expiryText\":false}"
+    },
+    {
+      "name": "Replay Animation button present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Play button present",
+      "pass": false,
+      "detail": "{}"
+    },
+    {
+      "name": "Pause button present",
+      "pass": false,
+      "detail": "{}"
+    },
+    {
+      "name": "Fullscreen button present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Invalid token rejected",
+      "pass": false,
+      "detail": "{}"
+    },
+    {
+      "name": "Expired token rejected",
+      "pass": false,
+      "detail": "{}"
+    },
+    {
+      "name": "No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "No console errors",
+      "pass": false,
+      "detail": "[\"Failed to load resource: the server responded with a status of 400 (Bad Request)\",\"Failed to load resource: the server responded with a status of 400 (Bad Request)\",\"Failed to load resource: the server responded with a status of 400 (Bad Request)\",\"Failed to load resource: the server responded with a status of 400 (Bad Request)\"]"
+    }
+  ],
+  "notes": [],
+  "screenshots": [
+    "valid-gift-loaded.png",
+    "iframe-personalized.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ],
+  "pageErrors": []
+}

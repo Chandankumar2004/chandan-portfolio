@@ -32,6 +32,21 @@ export const postPreviewCustomization = (iframe, sessionId, customization) =>
     format: customization?.format || "landscape",
   });
 
+export const postChristmasGiftCustomization = (iframe, sessionId, customization) =>
+  postPreviewMessage(iframe, sessionId, "CHRISTMAS_GIFT_CUSTOMIZE", {
+    recipientName: customization?.recipientName || "",
+    senderName: customization?.senderName || "",
+    message: customization?.message || "",
+    theme: customization?.theme || "classic",
+    musicTrack: customization?.musicTrack || "auto",
+  });
+
+export const postChristmasExportAuthorization = (iframe, sessionId) =>
+  postPreviewMessage(iframe, sessionId, "CHRISTMAS_EXPORT_AUTHORIZED", {
+    version: 1,
+    authorization: sessionId,
+  });
+
 const isExpectedPreviewOrigin = (event) => {
   if (event?.origin === "null") return true;
   return typeof window !== "undefined" && event?.origin === window.location.origin;
@@ -53,6 +68,23 @@ export const isPreviewReady = (event, iframe) =>
 
 export const isPreviewCustomizationAck = (event, iframe, sessionId) =>
   event?.data?.type === "ETERNAL_ROSE_CUSTOMIZED"
+  && Boolean(sessionId)
+  && event.data.sessionId === sessionId
+  && isTrustedPreviewEvent(event, iframe);
+
+export const isChristmasGiftReady = (event, iframe, sessionId = null) =>
+  event?.data?.type === "CHRISTMAS_GIFT_READY"
+  && (!sessionId || event.data.sessionId === sessionId)
+  && isTrustedPreviewEvent(event, iframe);
+
+export const isChristmasGiftCustomizationAck = (event, iframe, sessionId) =>
+  event?.data?.type === "CHRISTMAS_GIFT_CUSTOMIZED"
+  && Boolean(sessionId)
+  && event.data.sessionId === sessionId
+  && isTrustedPreviewEvent(event, iframe);
+
+export const isChristmasExportAuthorizationAck = (event, iframe, sessionId) =>
+  event?.data?.type === "CHRISTMAS_EXPORT_AUTHORIZED"
   && Boolean(sessionId)
   && event.data.sessionId === sessionId
   && isTrustedPreviewEvent(event, iframe);

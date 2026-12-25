@@ -134,6 +134,8 @@ const verifySignedProof = ({ secret, token, purpose, websiteId, orderId, expecte
       payload.message = personalization.message;
       payload.colorPreset = personalization.colorPreset;
       payload.format = personalization.format;
+      payload.theme = personalization.theme;
+      payload.musicTrack = personalization.musicTrack;
     }
   }
   return payload;

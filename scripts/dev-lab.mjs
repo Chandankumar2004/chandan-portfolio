@@ -43,6 +43,7 @@ const routes = new Map([
   ["/api/lab/download-token", downloadToken],
   ["/api/lab/download", download],
   ["/api/lab/recover", recover],
+  ["/api/lab/preview-config", (await import("../api/lab/preview-config.js")).default],
   ["/api/lab/share/verify", (await import("../api/lab/share/verify.js")).default],
 ]);
 
@@ -65,7 +66,7 @@ const labApiPlugin = {
         next();
         return;
       }
-      handler(req, res).catch(() => {
+      Promise.resolve(handler(req, res)).catch(() => {
         if (!res.headersSent) {
           res.statusCode = 500;
           res.setHeader("Content-Type", "application/json");

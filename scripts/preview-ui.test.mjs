@@ -4,6 +4,8 @@ import { Readable, Writable } from "node:stream";
 import { test } from "node:test";
 
 import {
+  formatPrice,
+  getConfiguredPurchaseOptions,
   getPreviewVideo,
   getPublishedProducts,
   getStartingPricePaise,
@@ -20,6 +22,30 @@ test("starting price is computed from enabled purchase options, never the legacy
   assert.equal(getStartingPricePaise({ pricePaise: 2900, purchaseOptions: [{ id: "x", pricePaise: 0 }] }), 0);
   assert.equal(product.pricePaise, 500);
   assert.notEqual(product.pricePaise, 2000);
+});
+
+test("disabled products calculate starting price from configured purchase options", () => {
+  const product = {
+    pricePaise: 500,
+    purchaseDisabled: true,
+    purchaseOptions: [
+      { id: "share_gift", pricePaise: 500 },
+      { id: "download_video", pricePaise: 1000 },
+      { id: "download_source", pricePaise: 2900 },
+    ],
+  };
+  assert.deepEqual(getConfiguredPurchaseOptions(product).map(({ id, pricePaise }) => ({ id, pricePaise })), [
+    { id: "share_gift", pricePaise: 500 },
+    { id: "download_video", pricePaise: 1000 },
+    { id: "download_source", pricePaise: 2900 },
+  ]);
+  assert.equal(getStartingPricePaise(product), 500);
+});
+
+test("invalid pricing is safe and never renders Infinity or NaN", () => {
+  assert.equal(getStartingPricePaise({ purchaseDisabled: true, purchaseOptions: [{ id: "bad", pricePaise: "500" }] }), null);
+  assert.equal(formatPrice(null), "Unavailable");
+  assert.equal(formatPrice(Number.POSITIVE_INFINITY), "Unavailable");
 });
 
 test("public catalogue hides demo and dummy products but keeps real published ones", () => {
@@ -40,7 +66,7 @@ test("previewVideo metadata resolves mp4/webm/poster and validates safely", () =
   assert.equal(video.mimeType, "video/mp4");
   assert.equal(video.fallbackSrc, "/lab-previews/eternal-rose/preview/preview.webm");
   assert.equal(video.fallbackMimeType, "video/webm");
-  assert.equal(video.poster, "/lab-previews/eternal-rose/preview-poster.jpg");
+assert.equal(video.poster, "/lab-previews/eternal-rose/preview-poster.webp");
   assert.equal(getPreviewVideo({ thumbnail: "/lab-thumbs/x.webp" }), null);
   assert.deepEqual(getPreviewVideo({ previewVideo: "/lab-previews/x/preview.mp4", thumbnail: "/lab-thumbs/x.webp" }), {
     src: "/lab-previews/x/preview.mp4",
@@ -49,7 +75,8 @@ test("previewVideo metadata resolves mp4/webm/poster and validates safely", () =
 
   assert.equal(validateCatalogue(catalogue).valid, true);
   const bad = JSON.parse(JSON.stringify(catalogue));
-  bad.products[0].previewVideo.src = "https://evil.example/preview.exe";
+  const eternalRoseForMutation = bad.products.find((p) => p.slug === "eternal-rose");
+  eternalRoseForMutation.previewVideo.src = "https://evil.example/preview.exe";
   assert.equal(validateCatalogue(bad).valid, false);
 });
 
@@ -57,7 +84,7 @@ test("catalogue preview video files exist as real compressed media", () => {
   for (const relative of [
     "public/lab-previews/eternal-rose/preview/preview.mp4",
     "public/lab-previews/eternal-rose/preview/preview.webm",
-    "public/lab-previews/eternal-rose/preview-poster.jpg",
+    "public/lab-previews/eternal-rose/preview-poster.webp",
   ]) {
     const path = new URL(`../${relative}`, import.meta.url);
     assert.ok(existsSync(path), `${relative} must exist`);
@@ -94,6 +121,9 @@ test("product page loads the standalone preview directly in a sandbox with compa
   assert.ok(page.includes("Download Video"));
   assert.ok(page.includes("Download Code"));
   assert.ok(page.includes("Recover Purchase"));
+  assert.ok(page.includes("getConfiguredPurchaseOptions"));
+  assert.ok(page.includes("Purchases coming soon. Explore the free preview."));
+  assert.ok(page.includes("startingPricePaise == null"));
   assert.ok(page.includes("ETERNAL_ROSE_SEEK"));
   assert.ok(!page.includes("Pay & Share Gift"));
 });

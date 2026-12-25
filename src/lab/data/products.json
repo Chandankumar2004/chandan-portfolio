@@ -11,6 +11,65 @@
   ],
   "products": [
     {
+      "id": "christmas-magic-3d",
+      "slug": "christmas-magic-3d",
+      "title": "Christmas Magic 3D",
+      "descriptionShort": "An interactive 3D Christmas greeting experience with eight visual themes, music, photo personalization and a cinematic gift reveal.",
+      "descriptionFull": "Christmas Magic 3D is a standalone React and Three.js greeting experience. Choose from eight Christmas themes, personalize names and messages, add an optional photo or music track, and share a self-contained greeting link. The preview is served as an isolated static app so its React 19 runtime cannot interfere with the Creative Lab shell.",
+      "category": "3d-creations",
+      "tags": ["christmas", "3d", "three.js", "webgl", "gift", "personalized", "music", "video"],
+      "pricePaise": 500,
+      "thumbnail": "/lab-previews/christmas-magic-3d/og-image.webp",
+      "poster": "/lab-previews/christmas-magic-3d/og-image.webp",
+      "previewVideo": {
+        "src": "/lab-previews/christmas-magic-3d/preview/preview.mp4",
+        "poster": "/lab-previews/christmas-magic-3d/preview/preview-poster.jpg",
+        "mimeType": "video/mp4",
+        "fallbackSrc": "/lab-previews/christmas-magic-3d/preview/preview.webm",
+        "fallbackMimeType": "video/webm"
+      },
+      "gallery": [],
+      "technologies": ["React 19", "TypeScript", "Three.js", "WebGL", "MediaRecorder"],
+      "previewUrl": "/lab/preview/christmas-magic-3d",
+      "version": "1.0.1",
+      "featured": true,
+      "status": "published",
+      "demo": false,
+      "previewOnly": true,
+      "purchaseDisabled": true,
+      "availabilityLabel": "Purchases coming soon. Explore the free preview.",
+      "createdAt": "2026-12-23",
+      "updatedAt": "2026-12-23",
+      "license": "Preview only. Purchase and source licensing will be published after delivery and security verification.",
+      "sourceInstructions": {
+        "summary": "The standalone package is still under delivery verification. Do not distribute or deploy an unpublished package.",
+        "customize": "The preview supports eight themes, names, messages, optional photos, music tracks and local video export. Final source instructions will be added with the approved release package."
+      },
+      "purchaseOptions": [
+        {
+          "id": "share_gift",
+          "label": "Personalized Gift",
+          "description": "A personalized Christmas greeting link for the recipient.",
+          "pricePaise": 500,
+          "features": ["Personalized names and message", "Theme customization", "Shareable gift link"]
+        },
+        {
+          "id": "download_video",
+          "label": "Download Video",
+          "description": "A personalized video export of the Christmas experience.",
+          "pricePaise": 1000,
+          "features": ["Personalized video", "MP4/WebM where supported", "Theme and message included"]
+        },
+        {
+          "id": "download_source",
+          "label": "Download Source",
+          "description": "The complete editable Christmas Magic 3D source package.",
+          "pricePaise": 2900,
+          "features": ["Complete source package", "Editable personalization", "Documentation included"]
+        }
+      ]
+    },
+    {
       "id": "eternal-rose",
       "slug": "eternal-rose",
       "title": "Eternal Rose",
@@ -29,15 +88,15 @@
         "webgl"
       ],
       "pricePaise": 500,
-      "thumbnail": "/lab-previews/eternal-rose/preview-poster.jpg",
+      "thumbnail": "/lab-previews/eternal-rose/preview-poster.webp",
       "previewVideo": {
         "src": "/lab-previews/eternal-rose/preview/preview.mp4",
-        "poster": "/lab-previews/eternal-rose/preview-poster.jpg",
+        "poster": "/lab-previews/eternal-rose/preview-poster.webp",
         "mimeType": "video/mp4",
         "fallbackSrc": "/lab-previews/eternal-rose/preview/preview.webm",
         "fallbackMimeType": "video/webm"
       },
-      "poster": "/lab-previews/eternal-rose/preview-poster.jpg",
+      "poster": "/lab-previews/eternal-rose/preview-poster.webp",
       "gallery": [],
       "technologies": [
         "HTML",

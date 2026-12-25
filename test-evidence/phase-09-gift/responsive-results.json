@@ -1,0 +1,203 @@
+{
+  "tests": [
+    {
+      "name": "[320px] Gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[320px] No horizontal overflow",
+      "pass": true,
+      "detail": "{\"bodyWidth\":320,\"viewportWidth\":320}"
+    },
+    {
+      "name": "[320px] Recipient visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[320px] Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[320px] Replay button visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[320px] No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[375px] Gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[375px] No horizontal overflow",
+      "pass": true,
+      "detail": "{\"bodyWidth\":375,\"viewportWidth\":375}"
+    },
+    {
+      "name": "[375px] Recipient visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[375px] Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[375px] Replay button visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[375px] No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[390px] Gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[390px] No horizontal overflow",
+      "pass": true,
+      "detail": "{\"bodyWidth\":390,\"viewportWidth\":390}"
+    },
+    {
+      "name": "[390px] Recipient visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[390px] Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[390px] Replay button visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[390px] No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[768px] Gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[768px] No horizontal overflow",
+      "pass": true,
+      "detail": "{\"bodyWidth\":768,\"viewportWidth\":768}"
+    },
+    {
+      "name": "[768px] Recipient visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[768px] Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[768px] Replay button visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[768px] No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[1024px] Gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1024px] No horizontal overflow",
+      "pass": true,
+      "detail": "{\"bodyWidth\":1024,\"viewportWidth\":1024}"
+    },
+    {
+      "name": "[1024px] Recipient visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1024px] Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1024px] Replay button visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1024px] No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[1440px] Gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1440px] No horizontal overflow",
+      "pass": true,
+      "detail": "{\"bodyWidth\":1440,\"viewportWidth\":1440}"
+    },
+    {
+      "name": "[1440px] Recipient visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1440px] Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1440px] Replay button visible",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "[1440px] No page errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "Replay button works (Pause shown after click)",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Gift loads after reload",
+      "pass": true,
+      "detail": "{\"before\":true,\"after\":true}"
+    }
+  ],
+  "notes": [
+    "screenshot skip: page is not defined",
+    "screenshot skip: page is not defined",
+    "screenshot skip: page is not defined",
+    "screenshot skip: page is not defined",
+    "screenshot skip: page is not defined",
+    "screenshot skip: page is not defined"
+  ],
+  "screenshots": []
+}

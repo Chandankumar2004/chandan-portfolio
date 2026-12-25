@@ -27,7 +27,7 @@ import {
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { getPreviewIframeSrc } from "../components/lab/previews/registry";
-import { formatPrice, getProductBySlug, getPurchaseOptions, withCategoryLabels } from "../lab/lib/catalogue";
+import { formatPrice, getConfiguredPurchaseOptions, getProductBySlug, getPurchaseOptions, withCategoryLabels } from "../lab/lib/catalogue";
 import {
   createPreviewSessionId,
   isPreviewCustomizationAck,
@@ -53,12 +53,6 @@ import { useNotifications } from "../components/lab/notifications/NotificationCo
 import { mapErrorToNotification } from "../components/lab/notifications/notificationMapper.js";
 
 const IconRenderer = ({ icon: Component, ...props }) => Component ? <Component {...props} /> : null;
-
-const DEFAULT_OPTIONS = [
-  { id: "share_gift", label: "Share Gift", pricePaise: 500 },
-  { id: "download_video", label: "Download Video", pricePaise: 1000 },
-  { id: "download_source", label: "Download Code", pricePaise: 2900 },
-];
 
 const formatDate = (value) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
@@ -254,7 +248,25 @@ const ProductDetails = () => {
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [contactError, setContactError] = useState("");
+  const [previewChristmasCheckout, setPreviewChristmasCheckout] = useState(false);
   const consentBoxRef = useRef(null);
+
+  useEffect(() => {
+    if (product?.id !== "christmas-magic-3d") {
+      setPreviewChristmasCheckout(false);
+      return undefined;
+    }
+    let active = true;
+    fetch("/api/lab/preview-config", { headers: { Accept: "application/json" } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (active) setPreviewChristmasCheckout(data?.christmasSandboxCheckoutEnabled === true);
+      })
+      .catch(() => {
+        if (active) setPreviewChristmasCheckout(false);
+      });
+    return () => { active = false; };
+  }, [product?.id]);
 
   useEffect(() => {
     if (!product) {
@@ -324,10 +336,12 @@ const ProductDetails = () => {
   }
 
   const [labelledProduct] = withCategoryLabels([product], catalogueData.categories);
-  const options = getPurchaseOptions(product).length > 0 ? getPurchaseOptions(product) : DEFAULT_OPTIONS;
-  const optionById = (id) => options.find((option) => option.id === id) || DEFAULT_OPTIONS.find((option) => option.id === id);
+  const previewOnly = Boolean(product.previewOnly) && !previewChristmasCheckout;
+  const options = getConfiguredPurchaseOptions(product);
+  const optionById = (id) => options.find((option) => option.id === id);
+  const startingPricePaise = options.length > 0 ? Math.min(...options.map((option) => option.pricePaise)) : null;
   const iframeSrc = getPreviewIframeSrc(product.slug) || `/lab/preview/${product.slug}?embed=true`;
-  const purchaseDisabled = Boolean(product.demo);
+  const purchaseDisabled = Boolean(product.demo || (product.purchaseDisabled && !previewChristmasCheckout) || previewOnly);
   const busy = busyOption !== null;
 
   const sendTransport = (type, payload) => postPreviewTransport(previewFrameRef.current, sessionRef.current, type, payload);
@@ -483,10 +497,11 @@ const ProductDetails = () => {
       }
 
       if (optionId === "share_gift") {
-        if (!data.shareProof) throw new Error("Share link could not be issued for this purchase.");
+        const shareProof = data.shareProof || sim.data?.shareProof;
+        if (!shareProof) throw new Error("Share link could not be issued for this purchase.");
         setShareResult({
           orderId: data.orderId,
-          link: `${window.location.origin}/lab/gift/${encodeURIComponent(data.shareProof)}`,
+          link: `${window.location.origin}/lab/gift/${encodeURIComponent(shareProof)}`,
           recoveryProof: data.recoveryProof || "",
         });
         notifySuccess("Share Gift link created", "Your personalized gift link is ready to share.", { duration: 4000 });
@@ -639,7 +654,9 @@ const ProductDetails = () => {
                 onLoad={() => {
                   setPreviewLoaded(true);
                   iframeReadyRef.current = false;
-                  postPreviewTransport(previewFrameRef.current, sessionRef.current, "ETERNAL_ROSE_REQUEST_READY");
+                  if (!previewOnly) {
+                    postPreviewTransport(previewFrameRef.current, sessionRef.current, "ETERNAL_ROSE_REQUEST_READY");
+                  }
                 }}
               />
               {!previewLoaded && (
@@ -684,7 +701,13 @@ const ProductDetails = () => {
           </section>
 
           <section aria-label='Actions' className='mx-auto mt-8 max-w-6xl'>
-            <Card ref={consentBoxRef} className="mb-5" aria-label='Checkout summary and consent'>
+            {previewOnly && (
+              <Card className='mb-5 border-amber-300/20 bg-amber-400/5'>
+                <p className='text-sm font-bold uppercase tracking-wider text-amber-200'>Preview available</p>
+                <p className='mt-2 text-sm leading-6 text-secondary'>Purchases coming soon. Explore the free preview.</p>
+              </Card>
+            )}
+            {!previewOnly && <Card ref={consentBoxRef} className="mb-5" aria-label='Checkout summary and consent'>
               <h2 className='text-sm font-bold uppercase tracking-wider text-[#c4b5fd]'>Before you pay</h2>
               <dl className='mt-4 grid gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2'>
                 <div className='flex items-center justify-between gap-4'>
@@ -769,7 +792,7 @@ const ProductDetails = () => {
                   {contactError}
                 </p>
               )}
-            </Card>
+            </Card>}
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
               <ActionButton icon={FaShare} label='Share Gift' price={optionById("share_gift")?.pricePaise} onClick={() => startPurchase("share_gift")} disabled={purchaseDisabled || busy} busy={busyOption === "share_gift"} />
               <ActionButton icon={FaVideo} label='Download Video' price={optionById("download_video")?.pricePaise} onClick={() => startPurchase("download_video")} disabled={purchaseDisabled || busy} busy={busyOption === "download_video"} />
@@ -857,7 +880,7 @@ const ProductDetails = () => {
                 </div>
                 <div className='flex items-center justify-between'>
                   <dt className='text-secondary'>Starting at</dt>
-                  <dd className='font-semibold text-white'>{formatPrice(Math.min(...options.map((o) => o.pricePaise)))}</dd>
+                  <dd className='font-semibold text-white'>{startingPricePaise == null ? "Unavailable" : formatPrice(startingPricePaise)}</dd>
                 </div>
               </dl>
               <Link to='/lab' className='mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#c4b5fd] transition hover:text-white'>

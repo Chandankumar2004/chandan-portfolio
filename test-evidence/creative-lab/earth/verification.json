@@ -1,0 +1,40 @@
+[
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "name": "mobile"
+    },
+    "canvasVisible": true,
+    "metrics": {
+      "clientWidth": 390,
+      "clientHeight": 550,
+      "width": 390,
+      "height": 550
+    },
+    "messages": [],
+    "passed": true
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "name": "desktop"
+    },
+    "canvasVisible": true,
+    "metrics": {
+      "clientWidth": 1440,
+      "clientHeight": 550,
+      "width": 1440,
+      "height": 550
+    },
+    "messages": [],
+    "passed": true
+  },
+  {
+    "test": "webgl-unavailable",
+    "fallbackVisible": true,
+    "pageErrors": [],
+    "passed": true
+  }
+]

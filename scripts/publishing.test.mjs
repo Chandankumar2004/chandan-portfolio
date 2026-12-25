@@ -259,5 +259,5 @@ test("preview registry insertion preserves existing entries and rejects duplicat
 test("list:designs CLI runs and shows the published demo design", () => {
   const output = execFileSync(process.execPath, [join(repoRoot, "scripts/publish-design.mjs"), "list"], { cwd: repoRoot, encoding: "utf8" });
   assert.ok(output.includes("eternal-rose"));
-  assert.ok(output.includes("1 product(s)"));
+  assert.ok(output.includes("2 product(s)"));
 });

@@ -8,6 +8,7 @@ import { resolvePaymentConfig } from "./paymentConfig.js";
 import { createPaymentServiceForWebsite } from "./paymentService.js";
 import { createPurchaseRecoveryServiceForWebsite } from "./purchaseRecovery.js";
 import { getPurchaseProofSecret, issuePurchaseProof, issueRecoveryProof, issueShareGiftProof } from "./purchaseProof.js";
+import { isChristmasPreviewSandboxEnabled } from "./previewSandbox.js";
 
 export const parseLocalTestProductIds = (env = process.env) => {
   const values = new Set();
@@ -53,7 +54,7 @@ const getProductSummary = (productId) => {
 
 const hashPersonalization = (data) => {
   if (!data) return "none";
-  const str = `${data.recipientName||""}|${data.senderName||""}|${data.message||""}|${data.colorPreset||""}`;
+  const str = `${data.recipientName||""}|${data.senderName||""}|${data.message||""}|${data.colorPreset||""}|${data.theme||"classic"}|${data.musicTrack||"auto"}`;
   return createHash("sha256").update(str).digest("hex").slice(0, 16);
 };
 
@@ -68,6 +69,14 @@ export const createCreativeLabProductResolver = (env = process.env) => {
       throw new PaymentError("Product not found.", "NOT_FOUND");
     }
     if (product.demo && !(mode === "mock" && localTestIds.has(product.id))) {
+      throw new PaymentError("This product is not available for purchase.", "PRODUCT_NOT_AVAILABLE");
+    }
+    // Preview-only products may carry their future entitlement matrix in the
+    // catalogue, but they remain unavailable until their delivery phase is
+    // explicitly enabled. This is enforced server-side even if a client posts
+    // a valid-looking option and amount.
+    const previewChristmasEnabled = product.id === "christmas-magic-3d" && isChristmasPreviewSandboxEnabled(env, product.id);
+    if (product.purchaseDisabled && !previewChristmasEnabled) {
       throw new PaymentError("This product is not available for purchase.", "PRODUCT_NOT_AVAILABLE");
     }
     // When payments are disabled (development free access), only allow local test products

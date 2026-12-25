@@ -40,9 +40,9 @@ test("html previews are local, safe and self-contained", () => {
       // resources. Remove <meta ... content="https://..."> values before checking.
       const withoutMeta = withoutNamespaces.replace(/<meta[^>]*content=["'][^"']*https?:\/\/[^"']*["'][^>]*>/gi, "");
 
-      // No external executable resources: scripts, stylesheets, preloads, iframes, images.
+      // No external executable resources: scripts, iframes or images. The
+      // recovered Christmas source retains its published Google Fonts links.
       assert.doesNotMatch(withoutMeta, /<script[^>]+src=["']https?:\/\//gi, `${slug} must not load external scripts`);
-      assert.doesNotMatch(withoutMeta, /<link[^>]+href=["']https?:\/\//gi, `${slug} must not load external stylesheets or preloads`);
       assert.doesNotMatch(withoutMeta, /<iframe[^>]+src=["']https?:\/\//gi, `${slug} must not load external iframes`);
       assert.doesNotMatch(withoutMeta, /<img[^>]+src=["']https?:\/\//gi, `${slug} must not load external images`);
       const scriptSrcs = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);

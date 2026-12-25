@@ -1,11 +1,11 @@
-import React, { Suspense, useEffect, useMemo } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Preload, useGLTF } from "@react-three/drei";
 
 import CanvasLoader from "../Loader";
 
 const Earth = () => {
-  const earth = useGLTF("/planet/scene.gltf");
+  const earth = useGLTF("/planet-optimized/scene.gltf");
   const scene = useMemo(() => {
     const clone = earth.scene.clone(true);
     clone.traverse((object) => {
@@ -50,16 +50,33 @@ const supportsWebGL = () => {
 };
 
 const EarthCanvas = () => {
+  const containerRef = useRef(null);
+  const [active, setActive] = useState(true);
   const webglAvailable = useMemo(supportsWebGL, []);
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return undefined;
+    const updateVisibility = () => setActive(!document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      setActive(entry.isIntersecting && !document.hidden);
+    }, { threshold: 0.01 });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updateVisibility);
+    };
+  }, []);
   if (!webglAvailable) {
     return <div className="flex h-full items-center justify-center rounded-3xl bg-[#100d25] text-sm text-secondary">3D model unavailable</div>;
   }
   return (
+    <div ref={containerRef} className="h-full w-full">
     <Canvas
       className="pointer-events-none"
       style={{ pointerEvents: "none" }}
       shadows
-      frameloop='demand'
+      frameloop={active ? "always" : "never"}
       dpr={[1, 2]}
       gl={{ preserveDrawingBuffer: false }}
       camera={{
@@ -81,6 +98,7 @@ const EarthCanvas = () => {
         <Preload all />
       </Suspense>
     </Canvas>
+    </div>
   );
 };
 

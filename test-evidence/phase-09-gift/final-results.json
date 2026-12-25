@@ -1,0 +1,78 @@
+{
+  "tests": [
+    {
+      "name": "Valid gift loads",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Recipient name",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Sender name",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Message text",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Preview iframe present",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Iframe message channel active",
+      "pass": true,
+      "detail": "{\"messageTypes\":[]}"
+    },
+    {
+      "name": "No 'About this gift' panel",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "No crypto terminology",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "No technical expiry",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Replay button",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Play or Pause button present",
+      "pass": true,
+      "detail": "{\"playText\":false,\"pauseText\":true}"
+    },
+    {
+      "name": "Fullscreen button",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "Invalid token rejected",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "name": "No unexpected console errors",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "notes": [],
+  "screenshots": [
+    "final-state.png"
+  ]
+}

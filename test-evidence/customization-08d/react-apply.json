@@ -1,0 +1,21 @@
+{
+  "modalOpen": true,
+  "modalStillOpen": false,
+  "result": {
+    "last": {
+      "recipientName": "Test Recipient",
+      "senderName": "Test Sender",
+      "message": "Flow test message.",
+      "colorPreset": "crimson",
+      "format": "landscape"
+    },
+    "incoming": [
+      {
+        "type": "ETERNAL_ROSE_CUSTOMIZE",
+        "origin": "http://localhost:4178",
+        "sourceIsParent": true,
+        "sessionId": "er-0f8b55a6-adf4-4112-b49e-5f5d3cac35ec"
+      }
+    ]
+  }
+}

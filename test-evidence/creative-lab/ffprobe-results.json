@@ -1,0 +1,33 @@
+[
+  {
+    "format": "square",
+    "quality": "hd",
+    "container": "mp4",
+    "file": "D:\\chandan-portfolio\\test-exports\\deterministic\\eternal-rose-square-hd-mp4.mp4",
+    "mimeType": "video/mp4;codecs=avc1.42E028",
+    "mimeLabel": "MP4 (H.264)",
+    "extension": "mp4",
+    "width": 720,
+    "height": 720,
+    "frameCount": 840,
+    "fps": 30,
+    "codec": "avc1.42E028",
+    "encodingPath": "webcodecs-h264",
+    "durationMs": 28000,
+    "bitrate": 8000000,
+    "processingTimeMs": 102889,
+    "blobSize": 13954338,
+    "actualContainer": "mov,mp4,m4a,3gp,3g2,mj2",
+    "actualCodec": "h264",
+    "actualAudioCodec": null,
+    "actualWidth": 720,
+    "actualHeight": 720,
+    "actualFrameRate": "30/1",
+    "actualFrameCount": 840,
+    "actualVideoDuration": 28,
+    "actualAudioDuration": null,
+    "actualContainerDuration": 28,
+    "actualFileSize": 13954338,
+    "passed": true
+  }
+]

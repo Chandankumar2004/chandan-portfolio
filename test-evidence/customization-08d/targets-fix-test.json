@@ -1,0 +1,48 @@
+{
+  "parentOrigin": "http://localhost:4178",
+  "t1": {
+    "dlg": [
+      {
+        "seq": 1,
+        "type": "ETERNAL_ROSE_CUSTOMIZE",
+        "origin": "http://localhost:4178",
+        "sourceIsParent": true,
+        "sessionId": "er-test-session-12345"
+      }
+    ],
+    "lastCustomize": {
+      "recipientName": "Test Recipient",
+      "senderName": "Test Sender",
+      "message": "Hi there",
+      "colorPreset": "crimson",
+      "format": "landscape"
+    },
+    "applied": true
+  },
+  "t2": {
+    "dlg": [],
+    "lastCustomize": null,
+    "applied": false
+  },
+  "t3": [
+    {
+      "type": "ETERNAL_ROSE_PROGRESS",
+      "origin": "null"
+    },
+    {
+      "type": "ETERNAL_ROSE_PROGRESS",
+      "origin": "null"
+    }
+  ],
+  "t4": [
+    {
+      "type": "ETERNAL_ROSE_PROGRESS",
+      "origin": "null"
+    },
+    {
+      "type": "ETERNAL_ROSE_PROGRESS",
+      "origin": "null"
+    }
+  ],
+  "pageErrors": []
+}

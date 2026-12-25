@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import HomePage from "./pages/HomePage";
+const HomePage = lazy(() => import("./pages/HomePage"));
 
 const CreativeLab = lazy(() => import("./pages/CreativeLab"));
 const LabCheckout = lazy(() => import("./pages/LabCheckout"));

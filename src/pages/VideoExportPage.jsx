@@ -7,7 +7,11 @@ import Footer from "../components/Footer";
 import { getPreviewIframeSrc } from "../components/lab/previews/registry";
 import {
   createPreviewSessionId,
+  isChristmasExportAuthorizationAck,
+  isChristmasGiftReady,
   isPreviewProgress,
+  postChristmasExportAuthorization,
+  postChristmasGiftCustomization,
   postPreviewCustomization,
   postPreviewTransport,
 } from "../lab/lib/livePreview";
@@ -309,6 +313,11 @@ const VideoExportPage = () => {
 
   useEffect(() => {
     const onMessage = (event) => {
+      if (isChristmasGiftReady(event, previewFrameRef.current, sessionRef.current) && product?.id === "christmas-magic-3d") {
+        postChristmasGiftCustomization(previewFrameRef.current, sessionRef.current, personalization);
+        postChristmasExportAuthorization(previewFrameRef.current, sessionRef.current);
+      }
+      if (isChristmasExportAuthorizationAck(event, previewFrameRef.current, sessionRef.current)) return;
       if (isPreviewProgress(event, sessionRef.current)) {
         const { time, duration } = event.data.payload || {};
         if (Number(duration) > 0) {
@@ -320,7 +329,7 @@ const VideoExportPage = () => {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [product, personalization]);
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -573,6 +582,7 @@ const VideoExportPage = () => {
   }
 
   const iframeSrc = getPreviewIframeSrc(product.slug, { record: "1", watermark: "0" });
+  const isChristmasProduct = product.id === "christmas-magic-3d";
   const { width, height } = getExportConfig();
   const aspectRatioClass = selectedFormat === "portrait" ? "aspect-[9/16]" : selectedFormat === "square" ? "aspect-square" : "aspect-video";
   const isMp4 = selectedCodec === "mp4";
@@ -618,11 +628,16 @@ const VideoExportPage = () => {
                     title={`Video export preview of ${product.title}`}
                     src={iframeSrc}
                     referrerPolicy='no-referrer'
-                    sandbox='allow-scripts allow-same-origin'
+                    sandbox={isChristmasProduct ? 'allow-scripts allow-downloads' : 'allow-scripts allow-same-origin'}
                     scrolling='no'
                     className='absolute inset-0 block h-full w-full border-0 bg-[#050816]'
                     allow='fullscreen'
                     loading='eager'
+                    onLoad={() => {
+                      if (isChristmasProduct) {
+                        postPreviewTransport(previewFrameRef.current, sessionRef.current, "CHRISTMAS_GIFT_REQUEST_READY", { version: 1, sessionId: sessionRef.current });
+                      }
+                    }}
                     onError={() => setPreviewError(true)}
                   />
                 )}
@@ -674,7 +689,15 @@ const VideoExportPage = () => {
               </div>
             </Card>
 
-            {stage === "idle" && (
+            {isChristmasProduct ? (
+              <Card className="mt-5 border-emerald-300/20 bg-emerald-500/5">
+                <h3 className="text-lg font-bold text-white">Verified Christmas video export</h3>
+                <p className="mt-2 text-sm leading-6 text-secondary">
+                  This export is unlocked by the server-verified purchase above. Use the Christmas preview controls to choose the theme, music, personalization, format, and export settings. Rendering stays local in your browser.
+                </p>
+                <p className="mt-3 text-xs leading-5 text-secondary/80">The preview remains an isolated client application; browser-delivered code cannot provide absolute DRM.</p>
+              </Card>
+            ) : stage === "idle" && (
               <Card className="mt-5 animate-fade-in">
                 <h3 className='text-lg font-bold text-white flex items-center gap-2'>
                   <FaSliders size={18} className="text-[#915EFF]" aria-hidden="true" />
@@ -702,13 +725,13 @@ const VideoExportPage = () => {
               </Card>
             )}
 
-            <div className={`mt-5 animate-fade-in ${stage === "idle" ? "" : "hidden"}`}>
+            {!isChristmasProduct && <div className={`mt-5 animate-fade-in ${stage === "idle" ? "" : "hidden"}`}>
               <PrimaryButton onClick={startExport} disabled={!selectedCodecSupported} icon={FaVideo} aria-label="Start video export">
                 <FaVideo size={22} aria-hidden="true" />
                 <span>Create My {isMp4 ? "MP4" : "WebM"} Video</span>
                 <span className="hidden sm:inline">({width}×{height} · {formatDuration(RECORD_DURATION_MS)})</span>
               </PrimaryButton>
-            </div>
+            </div>}
 
             {stage === "complete" && videoBlob && videoUrlRef.current && (
               <div className='mt-5 space-y-4 animate-fade-in'>

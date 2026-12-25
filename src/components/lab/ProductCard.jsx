@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { FaArrowRight, FaDownload, FaEye } from "react-icons/fa6";
 
-import { formatPrice, getPreviewVideo, getStartingPricePaise } from "../../lab/lib/catalogue";
+import { formatPrice, getPreviewVideo, getStartingPricePaise, isPreviewOnlyProduct } from "../../lab/lib/catalogue";
 import { isLocalTestProduct } from "../../lab/lib/localTestProducts";
 import { requestDownload } from "../../lab/lib/download";
 import { getCategoryGradient, getCategoryIcon } from "./categoryVisuals";
@@ -23,6 +23,7 @@ export const ProductCardSkeleton = () => (
 const ProductCard = ({ product, index = 0 }) => {
   const [imageError, setImageError] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [freeDownloadState, setFreeDownloadState] = useState("idle");
   const [reducedMotion] = useState(
@@ -37,14 +38,16 @@ const ProductCard = ({ product, index = 0 }) => {
   const previewVideo = getPreviewVideo(product);
   const startingPricePaise = getStartingPricePaise(product);
   const isFree = startingPricePaise === 0;
+  const previewOnly = isPreviewOnlyProduct(product);
   const fallbackImage = previewVideo?.poster || product.poster || product.thumbnail || null;
-  const showVideo = Boolean(previewVideo) && !videoError;
+  const showVideo = Boolean(previewVideo) && !videoError && videoVisible;
 
   useEffect(() => {
     const node = mediaRef.current;
-    if (!node || !showVideo || reducedMotion) return undefined;
+    if (!node || !previewVideo || reducedMotion) return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
+        setVideoVisible(entry.isIntersecting);
         const video = videoRef.current;
         if (!video) return;
         if (entry.isIntersecting) {
@@ -52,13 +55,14 @@ const ProductCard = ({ product, index = 0 }) => {
           video.play().catch(() => setVideoPlaying(false));
         } else {
           video.pause();
+          setVideoPlaying(false);
         }
       },
       { rootMargin: "120px", threshold: 0.15 }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [showVideo, reducedMotion]);
+  }, [previewVideo, reducedMotion]);
 
   const handleFreeDownload = async () => {
     setFreeDownloadState("busy");
@@ -100,7 +104,7 @@ const ProductCard = ({ product, index = 0 }) => {
               muted
               loop
               playsInline
-              preload='metadata'
+              preload='none'
               onError={() => setVideoError(true)}
               onPlaying={() => setVideoPlaying(true)}
               onPause={() => setVideoPlaying(false)}
@@ -148,7 +152,7 @@ const ProductCard = ({ product, index = 0 }) => {
             >
               <FaEye size={14} /> Live Preview
             </Link>
-            {isFree && isLocalTestProduct(product) ? (
+            {isFree && isLocalTestProduct(product) && !previewOnly ? (
               <button
                 type='button'
                 disabled={freeDownloadState === "busy"}
@@ -168,6 +172,12 @@ const ProductCard = ({ product, index = 0 }) => {
               </Link>
             )}
           </div>
+
+          {previewOnly && product.availabilityLabel && (
+            <p className='mt-3 text-[11px] leading-4 text-secondary' aria-label='Purchase availability'>
+              {product.availabilityLabel}
+            </p>
+          )}
         </div>
       </article>
     </motion.div>

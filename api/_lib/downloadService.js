@@ -28,6 +28,19 @@ export const createDownloadService = ({
   resolveFreeProduct,
   now = () => new Date(),
 }) => {
+  const validateMetadata = (entry, metadata) => {
+    if (entry.size != null && metadata.size !== entry.size) {
+      throw new StorageError("Source archive size does not match the approved mapping.", "VALIDATION");
+    }
+    if (entry.checksumAlgorithm && entry.checksumAlgorithm !== "sha256") {
+      throw new StorageError("Unsupported source archive checksum algorithm.", "VALIDATION");
+    }
+    if (entry.checksum && metadata.checksumAlgorithm === "sha256" && metadata.checksum &&
+        metadata.checksum.toLowerCase() !== entry.checksum.toLowerCase()) {
+      throw new StorageError("Source archive checksum does not match the approved mapping.", "VALIDATION");
+    }
+  };
+
   const resolveEntry = async (productId, version) => {
     const entry = getProductFile(privateMap, productId, version);
     if (!entry) {
@@ -36,6 +49,11 @@ export const createDownloadService = ({
     let metadata;
     try {
       metadata = await storageAdapter.getMetadata(entry.zipPath);
+    } catch (error) {
+      throw toDownloadPaymentError(error);
+    }
+    try {
+      validateMetadata(entry, metadata);
     } catch (error) {
       throw toDownloadPaymentError(error);
     }
@@ -147,13 +165,17 @@ export const createDownloadService = ({
         }
         const buffer = Buffer.concat(chunks.map((c) => Buffer.from(c)));
 
-        // Verify SHA-256 checksum when metadata provides one.
-        if (metadata.checksumAlgorithm === "sha256" && metadata.checksum) {
+        // Verify the approved mapping checksum when present, otherwise verify storage metadata.
+        const expectedChecksum = entry.checksum ||
+          (metadata.checksumAlgorithm === "sha256" ? metadata.checksum : null);
+        if (expectedChecksum) {
           const actualHash = createHash("sha256").update(buffer).digest("hex");
-          if (actualHash !== metadata.checksum) {
+          if (actualHash !== expectedChecksum.toLowerCase()) {
             throw new StorageError("ZIP checksum verification failed.", "VALIDATION");
           }
         }
+
+        validateMetadata(entry, { ...metadata, size: buffer.length });
 
         return {
           stream: new ReadableStream({

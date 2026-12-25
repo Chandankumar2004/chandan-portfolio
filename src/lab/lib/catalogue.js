@@ -2,7 +2,8 @@ export const SORT_OPTIONS = ["latest", "oldest", "price-asc", "price-desc", "nam
 export const PRICE_FILTERS = ["all", "free", "paid"];
 
 export const formatPrice = (pricePaise) => {
-  if (!pricePaise) return "Free";
+  if (!Number.isFinite(pricePaise) || pricePaise < 0) return "Unavailable";
+  if (pricePaise === 0) return "Free";
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -11,6 +12,7 @@ export const formatPrice = (pricePaise) => {
 };
 
 export const isFreeProduct = (product) => product.pricePaise === 0;
+export const isPreviewOnlyProduct = (product) => Boolean(product?.previewOnly);
 
 export const isDummyProduct = (product) =>
   Boolean(product?.dummy) ||
@@ -18,19 +20,28 @@ export const isDummyProduct = (product) =>
   String(product?.id || "").startsWith("demo-") ||
   String(product?.id || "").startsWith("dummy-");
 
-export const getPurchaseOptions = (product) => {
+const validConfiguredOptions = (product) => {
   if (Array.isArray(product?.purchaseOptions) && product.purchaseOptions.length > 0) {
     return product.purchaseOptions.filter((option) => option && Number.isInteger(option.pricePaise) && option.pricePaise >= 0);
   }
-  if (Number.isInteger(product?.pricePaise)) {
+  if (Number.isInteger(product?.pricePaise) && product.pricePaise >= 0) {
     return [{ id: "download_source", label: "Download Source", pricePaise: product.pricePaise }];
   }
   return [];
 };
 
+// Pricing configuration remains readable for disabled/preview-only products so
+// their displayed starting price does not depend on checkout availability.
+export const getConfiguredPurchaseOptions = (product) => validConfiguredOptions(product);
+
+export const getPurchaseOptions = (product) => {
+  if (product?.purchaseDisabled || product?.previewOnly) return [];
+  return validConfiguredOptions(product);
+};
+
 export const getStartingPricePaise = (product) => {
-  const options = getPurchaseOptions(product);
-  if (options.length === 0) return Number.isInteger(product?.pricePaise) ? product.pricePaise : 0;
+  const options = validConfiguredOptions(product);
+  if (options.length === 0) return null;
   return Math.min(...options.map((option) => option.pricePaise));
 };
 

@@ -1,0 +1,55 @@
+Upstream commit: ce861a31950d598c281d8302fee75a84426ebf4a
+Lockfile SHA-256: F4815BF426704648FA43ADFD07E24B69317338061AECE31C210FFADA1F62A1FE
+
+diff --git a/src/components/three/CelebrationEffects3D.tsx b/src/components/three/CelebrationEffects3D.tsx
+--- a/src/components/three/CelebrationEffects3D.tsx
++++ b/src/components/three/CelebrationEffects3D.tsx
+@@
+-import { useEffect, useMemo, useRef } from 'react';
++import { useEffect, useRef, useState } from 'react';
+@@
+-import { createCelebrationRig } from './fireworksAndConfetti';
++import type { CelebrationRig } from './fireworksAndConfetti';
+@@
+-  const rig = useMemo(() => createCelebrationRig(theme, tier), [theme, tier]);
++  const rigRef = useRef<CelebrationRig | null>(null);
++  const [rigVersion, setRigVersion] = useState(0);
+@@
++  // Load fireworks only when the greeting is actually shown.
++  useEffect(() => {
++    let cancelled = false;
++    if (stage !== 'greeting' || reducedMotion) {
++      rigRef.current?.dispose();
++      rigRef.current = null;
++      setRigVersion((version) => version + 1);
++      elapsedRef.current = -1;
++      return () => { cancelled = true; };
++    }
++    import('./fireworksAndConfetti').then(({ createCelebrationRig }) => {
++      if (cancelled) return;
++      rigRef.current?.dispose();
++      rigRef.current = createCelebrationRig(theme, tier);
++      setRigVersion((version) => version + 1);
++      elapsedRef.current = 0;
++    }).catch(() => {
++      if (!cancelled) {
++        rigRef.current = null;
++        setRigVersion((version) => version + 1);
++      }
++    });
++    return () => { cancelled = true; };
++  }, [stage, reducedMotion, theme, tier]);
+@@
+-  return <primitive object={rig.group} />;
++  return rigRef.current ? <primitive key={rigVersion} object={rigRef.current.group} /> : null;
+ }
+
+diff --git a/vite.config.ts b/vite.config.ts
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@
+   return {
++    base: './',
+     plugins: [
+
+Build from the pinned source clone with `npm install --legacy-peer-deps` and `npm run build`. Copy only `dist/` into the standalone preview directory; never copy `node_modules`, `.env`, credentials or temporary files.

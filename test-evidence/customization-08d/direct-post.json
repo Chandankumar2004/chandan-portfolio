@@ -1,0 +1,23 @@
+{
+  "r1": {
+    "last": {
+      "recipientName": "DIRECT",
+      "senderName": "DIRECT",
+      "message": "direct test",
+      "colorPreset": "crimson",
+      "format": "landscape"
+    },
+    "incoming": [
+      {
+        "type": "ETERNAL_ROSE_CUSTOMIZE",
+        "origin": "http://localhost:4178",
+        "sourceIsParent": true,
+        "sessionId": "er-direct-12345678"
+      }
+    ]
+  },
+  "r2": {
+    "last": null,
+    "incoming": []
+  }
+}

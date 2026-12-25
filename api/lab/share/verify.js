@@ -39,14 +39,32 @@ export default async function handler(req, res) {
     }
     // Require trusted gateway payment verification before opening the gift page.
     // A share proof is only usable once the order is paid and not refunded.
-    const verificationService = createCreativeLabVerificationService(process.env);
-    const verification = await verificationService.verify({ orderId: proof.orderId, source: "recovery" });
-    if (!verification.verified || verification.status !== "verified") {
-      return sendJson(res, 400, { valid: false, error: "Gift entitlement is not backed by a verified payment." });
-    }
     const product = catalogue.products.find((p) => p.id === proof.productId);
     if (!product || product.status !== "published") {
       return sendJson(res, 404, { valid: false, error: "Product not found." });
+    }
+    const shareOption = Array.isArray(product.purchaseOptions) ? product.purchaseOptions.find((option) => option.id === "share_gift") : null;
+    if (
+      proof.version !== product.version ||
+      proof.purchaseOption !== "share_gift" ||
+      proof.currency !== "INR" ||
+      !shareOption ||
+      proof.amountPaise !== shareOption.pricePaise
+    ) {
+      return sendJson(res, 400, { valid: false, error: "Gift entitlement does not match this product." });
+    }
+    const verificationService = createCreativeLabVerificationService(process.env);
+    const verification = await verificationService.verify({ orderId: proof.orderId, source: "recovery" });
+    if (
+      !verification.verified ||
+      verification.status !== "verified" ||
+      verification.productId !== proof.productId ||
+      verification.version !== proof.version ||
+      verification.purchaseOption !== "share_gift" ||
+      verification.amountPaise !== shareOption.pricePaise ||
+      verification.currency !== "INR"
+    ) {
+      return sendJson(res, 400, { valid: false, error: "Gift entitlement is not backed by a verified payment." });
     }
     sendJson(res, 200, {
       valid: true,
@@ -58,6 +76,8 @@ export default async function handler(req, res) {
       senderName: proof.senderName,
       message: proof.message,
       colorPreset: proof.colorPreset,
+      theme: proof.theme || "classic",
+      musicTrack: proof.musicTrack || "auto",
       format: proof.format || "landscape",
       expiresAt: proof.exp ? new Date(proof.exp * 1000).toISOString() : null,
     });

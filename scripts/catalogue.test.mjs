@@ -146,16 +146,29 @@ test("sorting: latest, oldest, price and name", () => {
   assert.deepEqual(applyFilters(products, { sort: "name-asc" }).map((p) => p.id), ["a", "b", "c"]);
 });
 
-test("real catalogue: only eternal-rose published, no free products", () => {
+test("real catalogue: published products are valid and preview-only entries are not sale items", () => {
   const published = getPublishedProducts(catalogue.products);
   assert.equal(published.length, catalogue.products.length);
-  assert.equal(published.filter(isFreeProduct).length, 0);
+  assert.equal(published.filter((product) => !product.previewOnly && isFreeProduct(product)).length, 0);
   const eternalRose = catalogue.products.find((p) => p.slug === "eternal-rose");
   assert.equal(eternalRose.status, "published");
   assert.equal(eternalRose.demo, false);
+  const christmas = catalogue.products.find((p) => p.slug === "christmas-magic-3d");
+  assert.equal(christmas.previewOnly, true);
+  assert.equal(christmas.purchaseDisabled, true);
   assert.equal(getProductBySlug(catalogue.products, "eternal-rose")?.id, "eternal-rose");
   const letters = applyFilters(catalogue.products, { category: "love-letters", query: "ENVELOPE" });
   assert.deepEqual(letters.map((p) => p.slug), []);
+});
+
+test("Christmas uses the reusable lazy product-card preview assets", () => {
+  const christmas = catalogue.products.find((p) => p.slug === "christmas-magic-3d");
+  assert.equal(christmas.previewVideo.src, "/lab-previews/christmas-magic-3d/preview/preview.mp4");
+  assert.equal(christmas.previewVideo.fallbackSrc, "/lab-previews/christmas-magic-3d/preview/preview.webm");
+  assert.equal(christmas.previewVideo.mimeType, "video/mp4");
+  assert.equal(christmas.previewVideo.fallbackMimeType, "video/webm");
+  assert.ok(readFileSync(join(rootDir, "public", christmas.previewVideo.src.slice(1))));
+  assert.ok(readFileSync(join(rootDir, "public", christmas.previewVideo.fallbackSrc.slice(1))));
 });
 
 test("getProductBySlug resolves published products only", () => {

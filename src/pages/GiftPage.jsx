@@ -5,7 +5,7 @@ import { FaArrowLeft, FaArrowUpRightFromSquare, FaHeart, FaPause, FaPlay, FaRota
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { getPreviewIframeSrc } from "../components/lab/previews/registry";
-import { createPreviewSessionId, isPreviewCustomizationAck, isPreviewProgress, isPreviewReady, postPreviewCustomization, postPreviewMessage } from "../lab/lib/livePreview";
+import { createPreviewSessionId, isChristmasGiftCustomizationAck, isChristmasGiftReady, isPreviewCustomizationAck, isPreviewProgress, isPreviewReady, postChristmasGiftCustomization, postPreviewCustomization, postPreviewMessage } from "../lab/lib/livePreview";
 import { applyNoIndex } from "../lab/lib/seo";
 import catalogueData from "../lab/data/products.json";
 import { styles } from "../styles";
@@ -80,9 +80,18 @@ const GiftPage = () => {
           pendingCustomizationRef.current = null;
         }
       }
+      if (isChristmasGiftReady(event, previewFrameRef.current, sessionRef.current)) {
+        iframeReadyRef.current = true;
+        const current = pendingCustomizationRef.current || giftRef.current;
+        if (current && previewFrameRef.current) {
+          postChristmasGiftCustomization(previewFrameRef.current, sessionRef.current, current);
+          pendingCustomizationRef.current = null;
+        }
+      }
       if (isPreviewCustomizationAck(event, previewFrameRef.current, sessionRef.current)) {
         iframeReadyRef.current = true;
       }
+      if (isChristmasGiftCustomizationAck(event, previewFrameRef.current, sessionRef.current)) iframeReadyRef.current = true;
       if (isPreviewProgress(event, sessionRef.current, previewFrameRef.current)) {
         setPlaying(!!event.data.payload?.playing);
       }
@@ -100,12 +109,15 @@ const GiftPage = () => {
       message: current.message || "",
       colorPreset: current.colorPreset || "crimson",
       format: current.format || "landscape",
+      theme: current.theme || "classic",
+      musicTrack: current.musicTrack || "auto",
     };
     // Only send when the iframe has signalled readiness. Otherwise stash for
     // delivery on the READY handshake. This prevents messages from being
     // dropped when the iframe script has not yet executed.
     if (iframeReadyRef.current && previewFrameRef.current) {
-      postPreviewCustomization(previewFrameRef.current, sessionRef.current, payload);
+      if (giftRef.current?.productId === "christmas-magic-3d") postChristmasGiftCustomization(previewFrameRef.current, sessionRef.current, payload);
+      else postPreviewCustomization(previewFrameRef.current, sessionRef.current, payload);
       pendingCustomizationRef.current = null;
     } else {
       pendingCustomizationRef.current = payload;
@@ -164,7 +176,7 @@ const GiftPage = () => {
       try {
         await navigator.share({
           title: `A gift for ${gift?.recipientName || "you"}`,
-          text: `${gift?.senderName || "Someone"} sent you a personalized Eternal Rose!`,
+          text: `${gift?.senderName || "Someone"} sent you a personalized ${gift?.productId === "christmas-magic-3d" ? "Christmas Magic 3D card" : "Eternal Rose"}!`,
           url: window.location.href,
         });
       } catch (err) {
@@ -176,7 +188,7 @@ const GiftPage = () => {
   };
 
   const shareWhatsApp = () => {
-    const text = encodeURIComponent(`${gift?.senderName || "Someone"} sent you a personalized Eternal Rose! Open it here: ${window.location.href}`);
+    const text = encodeURIComponent(`${gift?.senderName || "Someone"} sent you a personalized ${gift?.productId === "christmas-magic-3d" ? "Christmas Magic 3D card" : "Eternal Rose"}! Open it here: ${window.location.href}`);
     window.open(`https://wa.me/?text=${text}`, "_blank", "noopener");
   };
 
@@ -219,6 +231,7 @@ const GiftPage = () => {
   }
 
   const giftProduct = catalogueData.products.find((p) => p.id === gift.productId || p.slug === gift.productId) || null;
+  const isChristmasGift = gift.productId === "christmas-magic-3d";
   const iframeSrc = giftProduct ? getPreviewIframeSrc(giftProduct.slug, { chrome: "1" }) : null;
 
   const isPortrait = gift.format === "portrait";
@@ -236,7 +249,7 @@ const GiftPage = () => {
             A gift for <span className='text-[#f03a5e]'>{gift.recipientName || "you"}</span>
           </h1>
           <p className='mt-3 text-lg text-secondary'>
-            {gift.senderName || "Someone"} sent you a personalized Eternal Rose
+            {gift.senderName || "Someone"} sent you a personalized {isChristmasGift ? "Christmas Magic 3D card" : "Eternal Rose"}
           </p>
         </div>
 
@@ -244,7 +257,7 @@ const GiftPage = () => {
           {iframeSrc && (
             <iframe
               ref={previewFrameRef}
-              title={`Eternal Rose gift for ${gift.recipientName || "you"}`}
+              title={`${isChristmasGift ? "Christmas Magic 3D" : "Eternal Rose"} gift for ${gift.recipientName || "you"}`}
               src={iframeSrc}
               referrerPolicy='no-referrer'
               sandbox='allow-scripts'
@@ -255,7 +268,7 @@ const GiftPage = () => {
               onLoad={() => {
                 iframeReadyRef.current = false;
                 pendingCustomizationRef.current = giftRef.current;
-                postPreviewMessage(previewFrameRef.current, sessionRef.current, "ETERNAL_ROSE_REQUEST_READY", {});
+        postPreviewMessage(previewFrameRef.current, sessionRef.current, isChristmasGift ? "CHRISTMAS_GIFT_REQUEST_READY" : "ETERNAL_ROSE_REQUEST_READY", { version: 1, sessionId: sessionRef.current });
               }}
             />
           )}

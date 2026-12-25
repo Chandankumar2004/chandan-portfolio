@@ -1,4 +1,8 @@
 export const previewRegistry = {
+  "christmas-magic-3d": {
+    type: "html",
+    src: "/lab-previews/christmas-magic-3d/index.html",
+  },
   "eternal-rose": {
     type: "html",
     src: "/lab-previews/eternal-rose/index.html",

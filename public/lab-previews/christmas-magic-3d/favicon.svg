@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Trunk -->
+  <rect x="26" y="50" width="12" height="10" rx="2" fill="#7c4a21" />
+  <rect x="26" y="50" width="12" height="3" fill="#5c3415" />
+
+  <!-- Bottom Tree Tier -->
+  <polygon points="32,24 8,51 56,51" fill="#15803d" stroke="#0f5c2b" stroke-width="1.5" stroke-linejoin="round" />
+  <!-- Middle Tree Tier -->
+  <polygon points="32,14 13,38 51,38" fill="#16a34a" stroke="#116932" stroke-width="1.5" stroke-linejoin="round" />
+  <!-- Top Tree Tier -->
+  <polygon points="32,7 19,25 45,25" fill="#22c55e" stroke="#15803d" stroke-width="1.5" stroke-linejoin="round" />
+
+  <!-- Star Topper -->
+  <polygon
+    points="32,1.5 34.4,6.4 39.8,7.2 35.9,11 36.8,16.4 32,13.8 27.2,16.4 28.1,11 24.2,7.2 29.6,6.4"
+    fill="#facc15"
+    stroke="#ca8a04"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Festive Ornaments -->
+  <circle cx="27" cy="21" r="2.6" fill="#ef4444" />
+  <circle cx="37" cy="22" r="2.4" fill="#fde047" />
+  <circle cx="23" cy="33" r="3" fill="#fde047" />
+  <circle cx="34" cy="31" r="2.8" fill="#ef4444" />
+  <circle cx="42" cy="34" r="2.6" fill="#38bdf8" />
+  <circle cx="18" cy="46" r="3.2" fill="#ef4444" />
+  <circle cx="31" cy="44" r="3.2" fill="#38bdf8" />
+  <circle cx="45" cy="46" r="3.2" fill="#fde047" />
+</svg>
